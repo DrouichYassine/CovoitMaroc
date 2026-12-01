@@ -1,0 +1,10 @@
+framework:
+    rate_limiter:
+        nominatim_api:
+            policy: 'fixed_window'
+            limit: 1
+            interval: '1 second'
+        osrm_api:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '10 seconds'

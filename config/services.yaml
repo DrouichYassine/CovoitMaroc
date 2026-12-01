@@ -1,0 +1,12 @@
+parameters:
+    app.osm_user_agent: '%env(OSM_USER_AGENT)%'
+    app.nominatim_base_url: '%env(NOMINATIM_BASE_URL)%'
+    app.osrm_base_url: '%env(OSRM_BASE_URL)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
