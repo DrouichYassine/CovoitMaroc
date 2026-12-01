@@ -87,10 +87,15 @@ final class WebControllersTest extends DatabaseTestCase
         $this->client->request('GET', '/admin');
         self::assertResponseStatusCodeSame(403);
 
-        // Admin can access /admin, but gets 403 on /bookings, /requests & /driver/trips
+        // Admin can access /admin & /admin/users, but gets 403 on /bookings, /requests & /driver/trips
         $this->client->loginUser($admin);
         $this->client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/admin/users');
+        self::assertResponseIsSuccessful();
+        $usersHtml = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Conducteurs', $usersHtml);
+        self::assertStringContainsString('Passagers / Clients', $usersHtml);
         $this->client->request('GET', '/bookings');
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/requests');

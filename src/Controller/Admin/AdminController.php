@@ -169,8 +169,27 @@ final class AdminController extends AbstractController
     #[Route('/users', name: 'app_admin_users', methods: ['GET'])]
     public function users(UserRepository $userRepository): Response
     {
+        $drivers = [];
+        $passengers = [];
+        $admins = [];
+
+        foreach ($userRepository->findBy([], ['createdAt' => 'DESC']) as $user) {
+            $roles = $user->getRoles();
+            if (in_array('ROLE_ADMIN', $roles, true)) {
+                $admins[] = $user;
+                continue;
+            }
+            if (in_array('ROLE_DRIVER', $roles, true)) {
+                $drivers[] = $user;
+            } else {
+                $passengers[] = $user;
+            }
+        }
+
         return $this->render('admin/users.html.twig', [
-            'users' => $userRepository->findBy([], ['createdAt' => 'DESC']),
+            'drivers' => $drivers,
+            'passengers' => $passengers,
+            'admins' => $admins,
         ]);
     }
 

@@ -4,41 +4,97 @@
 {% block admin_title %}Utilisateurs inscrits{% endblock %}
 
 {% block admin_content %}
-<div class="card border-0 shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 small">
-            <thead class="table-light">
-                <tr>
-                    <th>Nom</th>
-                    <th>Email</th>
-                    <th>Note</th>
-                    <th>Annulations cond.</th>
-                    <th>Vérifié</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for u in users %}
-                    <tr>
-                        <td class="fw-semibold"><a href="{{ path('app_user_profile', {id: u.id}) }}">{{ u.fullName }}</a></td>
-                        <td>{{ u.email }}</td>
-                        <td>{{ u.averageRating ? u.averageRating ~ ' (' ~ u.ratingsCount ~ ')' : '—' }}</td>
-                        <td>{{ u.driverCancellationsCount }}</td>
-                        <td>
-                            <span class="badge {{ u.isVerified ? 'bg-primary' : 'bg-secondary' }}">
-                                {{ u.isVerified ? 'Vérifié' : 'Standard' }}
-                            </span>
-                        </td>
-                        <td class="text-end">
-                            <form method="post" action="{{ path('app_admin_user_toggle_verified', {id: u.id}) }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token('admin_user_' ~ u.id) }}">
-                                <button type="submit" class="btn btn-sm btn-outline-primary">Basculer vérifié</button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<div class="row g-4">
+    <div class="col-xl-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-success text-white fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-car-front me-2"></i>Conducteurs</span>
+                <span class="badge bg-light text-success">{{ drivers|length }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Conducteur</th>
+                            <th>Note</th>
+                            <th>Annul.</th>
+                            <th>Statut</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in drivers %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('app_user_profile', {id: u.id}) }}" class="fw-semibold text-decoration-none">{{ u.fullName }}</a>
+                                    <div class="text-muted">{{ u.email }}</div>
+                                </td>
+                                <td>{{ u.averageRating ? u.averageRating ~ ' (' ~ u.ratingsCount ~ ')' : '—' }}</td>
+                                <td>{{ u.driverCancellationsCount }}</td>
+                                <td>
+                                    <span class="badge {{ u.isVerified ? 'bg-primary' : 'bg-secondary' }}">
+                                        {{ u.isVerified ? 'Vérifié' : 'Standard' }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <form method="post" action="{{ path('app_admin_user_toggle_verified', {id: u.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('admin_user_' ~ u.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Basculer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">Aucun conducteur inscrit.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-person me-2"></i>Passagers / Clients</span>
+                <span class="badge bg-light text-primary">{{ passengers|length }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Passager</th>
+                            <th>Note</th>
+                            <th>Statut</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in passengers %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('app_user_profile', {id: u.id}) }}" class="fw-semibold text-decoration-none">{{ u.fullName }}</a>
+                                    <div class="text-muted">{{ u.email }}</div>
+                                </td>
+                                <td>{{ u.averageRating ? u.averageRating ~ ' (' ~ u.ratingsCount ~ ')' : '—' }}</td>
+                                <td>
+                                    <span class="badge {{ u.isVerified ? 'bg-primary' : 'bg-secondary' }}">
+                                        {{ u.isVerified ? 'Vérifié' : 'Standard' }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <form method="post" action="{{ path('app_admin_user_toggle_verified', {id: u.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('admin_user_' ~ u.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Basculer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">Aucun passager inscrit.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}
