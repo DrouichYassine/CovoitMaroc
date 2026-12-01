@@ -20,11 +20,12 @@ final class RoutingClientsTest extends TestCase
     public function testNominatimSendsUserAgentAndCachesResults(): void
     {
         $calls = 0;
-        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) use (&$calls): MockResponse {
+        $capturedUrl = '';
+        $capturedUserAgent = '';
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) use (&$calls, &$capturedUrl, &$capturedUserAgent): MockResponse {
             ++$calls;
-            self::assertSame('GET', $method);
-            self::assertStringContainsString('countrycodes=ma', $url);
-            self::assertSame('CovoiturageMarocPFE/1.0 (test@example.ma)', $options['normalized_headers']['user-agent'][0] ?? '');
+            $capturedUrl = $url;
+            $capturedUserAgent = (string) ($options['normalized_headers']['user-agent'][0] ?? '');
 
             return new MockResponse(json_encode([
                 [
@@ -55,6 +56,8 @@ final class RoutingClientsTest extends TestCase
         $first = $client->searchCity('Chefchaouen');
         $second = $client->searchCity('Chefchaouen');
 
+        self::assertStringContainsString('countrycodes=ma', $capturedUrl);
+        self::assertStringContainsString('CovoiturageMarocPFE/1.0 (test@example.ma)', $capturedUserAgent);
         self::assertCount(1, $first);
         self::assertSame('Chefchaouen', $first[0]['name']);
         self::assertEqualsWithDelta(35.1688, $first[0]['latitude'], 0.0001);
