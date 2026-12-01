@@ -15,7 +15,8 @@ services:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
       interval: 5s
       timeout: 5s
-      retries: 20
+      retries: 40
+      start_period: 120s
 
   php:
     build:
