@@ -165,7 +165,7 @@ final class TripSearchController extends AbstractController
 
         $fromStopId = $request->request->getInt('departure_stop_id');
         $toStopId = $request->request->getInt('arrival_stop_id');
-        $seats = max(1, $request->request->getInt('seats', 1));
+        $seats = $request->request->getInt('seats', 1);
 
         /** @var User $user */
         $user = $this->getUser();
