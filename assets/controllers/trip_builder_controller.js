@@ -86,6 +86,40 @@ export default class extends Controller {
                 }
             });
         });
+
+        this.syncCityOptions();
+    }
+
+    syncCityOptions(event) {
+        const selects = Array.from(this.stopsContainerTarget.querySelectorAll('.stop-city-select'));
+        const changedSelect = event?.target;
+        const selectedElsewhere = new Set();
+
+        selects.forEach((select) => {
+            if (select.value !== '') {
+                if (changedSelect && select !== changedSelect && select.value === changedSelect.value) {
+                    // Keep the newly selected value on changedSelect and clear any duplicate if needed
+                    select.value = '';
+                }
+            }
+        });
+
+        selects.forEach((currentSelect) => {
+            const otherValues = new Set(
+                selects
+                    .filter((s) => s !== currentSelect && s.value !== '')
+                    .map((s) => s.value)
+            );
+
+            Array.from(currentSelect.options).forEach((opt) => {
+                if (!opt.value) {
+                    return;
+                }
+                const taken = otherValues.has(opt.value);
+                opt.disabled = taken;
+                opt.hidden = taken;
+            });
+        });
     }
 
     async estimateRoute(event) {

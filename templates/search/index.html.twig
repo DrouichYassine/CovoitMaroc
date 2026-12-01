@@ -7,7 +7,7 @@
     <div class="card-body">
         <h1 class="h4 fw-bold mb-3"><i class="bi bi-search text-success me-2"></i>Rechercher un trajet</h1>
         {{ form_start(searchForm) }}
-        <div class="row g-3 align-items-end">
+        <div class="row g-3 align-items-end" data-controller="city-pair">
             <div class="col-12 col-sm-6 col-md-3">{{ form_row(searchForm.from) }}</div>
             <div class="col-12 col-sm-6 col-md-3">{{ form_row(searchForm.to) }}</div>
             <div class="col-8 col-md-3">{{ form_row(searchForm.date) }}</div>

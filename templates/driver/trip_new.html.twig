@@ -58,7 +58,7 @@
                                 <div class="row g-2">
                                     <div class="col-md-4">
                                         <label class="form-label small">Ville</label>
-                                        <select name="stops[0][city_id]" class="form-select form-select-sm stop-city-select" required>
+                                        <select name="stops[0][city_id]" class="form-select form-select-sm stop-city-select" data-action="change->trip-builder#syncCityOptions" required>
                                             <option value="">Choisir...</option>
                                             {% for city in cities %}
                                                 <option value="{{ city.id }}">{{ city.name }}</option>
@@ -85,7 +85,7 @@
                                 <div class="row g-2">
                                     <div class="col-md-4">
                                         <label class="form-label small">Ville</label>
-                                        <select name="stops[1][city_id]" class="form-select form-select-sm stop-city-select" required>
+                                        <select name="stops[1][city_id]" class="form-select form-select-sm stop-city-select" data-action="change->trip-builder#syncCityOptions" required>
                                             <option value="">Choisir...</option>
                                             {% for city in cities %}
                                                 <option value="{{ city.id }}">{{ city.name }}</option>
@@ -113,7 +113,7 @@
                                 <div class="row g-2">
                                     <div class="col-md-4">
                                         <label class="form-label small">Ville</label>
-                                        <select name="stops[__INDEX__][city_id]" class="form-select form-select-sm stop-city-select" required>
+                                        <select name="stops[__INDEX__][city_id]" class="form-select form-select-sm stop-city-select" data-action="change->trip-builder#syncCityOptions" required>
                                             <option value="">Choisir...</option>
                                             {% for city in cities %}
                                                 <option value="{{ city.id }}">{{ city.name }}</option>

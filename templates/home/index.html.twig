@@ -19,7 +19,7 @@
                 <div class="card-body p-4">
                     <h2 class="h5 fw-bold mb-3"><i class="bi bi-search text-success me-2"></i>Trouver un covoiturage</h2>
                     {{ form_start(searchForm) }}
-                    <div class="row g-3">
+                    <div class="row g-3" data-controller="city-pair">
                         <div class="col-md-6">{{ form_row(searchForm.from) }}</div>
                         <div class="col-md-6">{{ form_row(searchForm.to) }}</div>
                         <div class="col-md-7">{{ form_row(searchForm.date) }}</div>

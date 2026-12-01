@@ -24,6 +24,10 @@ final class TripSearchType extends AbstractType
                 'label' => 'Ville de départ',
                 'placeholder' => 'Toutes les villes',
                 'required' => false,
+                'attr' => [
+                    'data-city-pair-target' => 'from',
+                    'data-action' => 'change->city-pair#sync',
+                ],
             ])
             ->add('to', EntityType::class, [
                 'class' => City::class,
@@ -31,6 +35,10 @@ final class TripSearchType extends AbstractType
                 'label' => 'Ville d\'arrivée',
                 'placeholder' => 'Toutes les destinations',
                 'required' => false,
+                'attr' => [
+                    'data-city-pair-target' => 'to',
+                    'data-action' => 'change->city-pair#sync',
+                ],
             ])
             ->add('date', DateType::class, [
                 'label' => 'Date',
