@@ -52,5 +52,19 @@ Pour satisfaire l'exigence « aucune surréservation, même quand deux passagers
 - Envoi systématique d'un `User-Agent` dédié (`OSM_USER_AGENT`), limitation stricte à **1 req/sec** sur Nominatim via Symfony `RateLimiter`, et mise en cache longue durée (`30 jours` pour Nominatim, `7 jours` pour OSRM).
 - En cas d'indisponibilité réseau ou de timeout d'OSRM, `OsrmClient` bascule automatiquement sur un calcul Haversine × `1,25` (facteur de tortuosité routière à 75 km/h) avec un drapeau `isFallback: true` afin de ne jamais bloquer la publication de trajet.
 
-### 2026-12-01 — Front-end Twig + Bootstrap 5 + AssetMapper + Leaflet
-Choix de Symfony AssetMapper et Stimulus (sans build Node.js/Webpack) pour conserver un conteneur PHP léger, rapide à construire et simple à maintenir en Docker.
+### 2026-12-01 — Front-end Twig + Bootstrap 5 + AssetMapper + Leaflet (mobile-first)
+Choix de Symfony AssetMapper et Stimulus (sans build Node.js/Webpack) pour conserver un conteneur PHP léger, rapide à construire et simple à maintenir en Docker. L'interface est adaptée aux smartphones avec un menu tiroir latéral Bootstrap (`offcanvas-lg`) et des cartes Leaflet isolées (`isolation: isolate`).
+
+### 2026-12-01 — Séparation stricte des rôles et workflow « Demande de trajet » (`TripRequest`)
+- **Décision** : Chaque rôle (`ROLE_PASSENGER`, `ROLE_DRIVER`, `ROLE_ADMIN`) dispose de ses propres menus, pages d'accueil et routes protégées (`403` croisé) afin qu'un utilisateur ne voie que les actions qui le concernent.
+- **Demande client → prise en charge conducteur** : Un passager ne trouvant pas de trajet à son horaire peut publier une `TripRequest` (tous champs obligatoires sauf budget indicatif et précisions, avec exclusion mutuelle ville de départ/arrivée). Un conducteur peut l'accepter en un clic (`TripRequestService::acceptRequest` sous verrou `PESSIMISTIC_WRITE`), créant atomiquement le `Trip`, les `TripStop`s OSRM et la `Booking` confirmée du client.
+
+### 2026-12-01 — Prix total unique à la publication avec proratisation OSRM
+Pour simplifier la saisie conducteur sur `/driver/trips/new`, le conducteur saisit un **tarif total unique** (pré-rempli par OSRM à `0,45 MAD/km`). Lorsqu'il existe des étapes intermédiaires, le contrôleur calcule automatiquement le `cumulativePriceMad` de chaque arrêt intermédiaire au prorata de sa distance routière réelle depuis l'origine (arrondi à 5 MAD).
+
+### 2026-12-01 — Protection CSRF en session & sécurité applicative
+Passage de la configuration CSRF *stateless* par défaut de Symfony 7.4 à la protection CSRF classique en session (`framework.csrf_protection: true`) afin d'éviter toute dépendance fragile au chargement paresseux JS sur `/login`. Ajout d'une suite dédiée de tests sécurité (SQLi, XSS, CSRF, IDOR, mass assignment, redirections ouvertes, falsification de paramètres).
+
+### 2026-12-01 — Modération administrateur des comptes (`isSuspended` & suppression transactionnelle)
+- L'administrateur visualise séparément les tableaux **Conducteurs** et **Passagers / Clients** (`/admin/users`) et peut suspendre/réactiver un compte (`UserChecker` bloque immédiatement l'authentification) ou le supprimer définitivement.
+- `AdminUserManagementService::deleteUser()` supprime dans une transaction l'ensemble des entités dépendantes (avis, réservations, trajets, demandes, véhicules) et recalcule les notes moyennes des autres utilisateurs affectés.
