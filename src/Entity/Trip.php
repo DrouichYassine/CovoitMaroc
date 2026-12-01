@@ -279,16 +279,26 @@ class Trip
 
     public function getOriginStop(): ?TripStop
     {
-        $first = $this->stops->first();
+        $origin = null;
+        foreach ($this->stops as $stop) {
+            if ($origin === null || $stop->getStopOrder() < $origin->getStopOrder()) {
+                $origin = $stop;
+            }
+        }
 
-        return $first instanceof TripStop ? $first : null;
+        return $origin;
     }
 
     public function getDestinationStop(): ?TripStop
     {
-        $last = $this->stops->last();
+        $destination = null;
+        foreach ($this->stops as $stop) {
+            if ($destination === null || $stop->getStopOrder() > $destination->getStopOrder()) {
+                $destination = $stop;
+            }
+        }
 
-        return $last instanceof TripStop ? $last : null;
+        return $destination;
     }
 
     public function getStopByCity(City $city): ?TripStop

@@ -31,6 +31,15 @@
     border-radius: 0.75rem;
     overflow: hidden;
     border: 1px solid #dee2e6;
+    position: relative;
+    isolation: isolate;
+    z-index: 1;
+}
+
+.sticky-sidebar {
+    position: sticky;
+    top: 1.5rem;
+    z-index: 900;
 }
 
 .stop-timeline {

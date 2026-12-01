@@ -28,7 +28,7 @@ final class HomeController extends AbstractController
         foreach ($tripRepository->findUpcomingHighlights(6) as $trip) {
             $origin = $trip->getOriginStop();
             $dest = $trip->getDestinationStop();
-            if ($origin === null || $dest === null) {
+            if ($origin === null || $dest === null || $origin->getStopOrder() >= $dest->getStopOrder()) {
                 continue;
             }
             $availableSeats = $seatAvailabilityService->getAvailableSeats($trip, $origin, $dest);

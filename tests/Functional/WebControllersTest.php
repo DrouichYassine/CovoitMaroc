@@ -18,6 +18,25 @@ final class WebControllersTest extends DatabaseTestCase
             [$marrakech, new \DateTimeImmutable('+2 days 11:00'), 115],
         ]);
 
+        $driver2 = $this->createUser('driver2@test.ma', 'Driver', 'Two');
+        $vehicle2 = $this->createVehicle($driver2, 4);
+        $essaouira = $this->createCity('Essaouira', 'essaouira', 31.5085, -9.7595);
+        $casablanca = $this->createCity('Casablanca', 'casablanca', 33.5731, -7.5898);
+
+        // Create multiple 4-stop trips (> 6 total TripStop rows) to ensure highlights query never truncates stops
+        $this->createMultiStopTrip($driver2, $vehicle2, [
+            [$agadir, new \DateTimeImmutable('+1 day 08:00'), 0],
+            [$essaouira, new \DateTimeImmutable('+1 day 10:30'), 80],
+            [$marrakech, new \DateTimeImmutable('+1 day 13:00'), 160],
+            [$casablanca, new \DateTimeImmutable('+1 day 15:30'), 250],
+        ]);
+        $this->createMultiStopTrip($driver2, $vehicle2, [
+            [$agadir, new \DateTimeImmutable('+3 days 08:00'), 0],
+            [$essaouira, new \DateTimeImmutable('+3 days 10:30'), 80],
+            [$marrakech, new \DateTimeImmutable('+3 days 13:00'), 160],
+            [$casablanca, new \DateTimeImmutable('+3 days 15:30'), 250],
+        ]);
+
         // Public routes
         foreach (['/', '/search', '/trips/' . $trip->getId(), '/login', '/register', '/users/' . $user->getId()] as $path) {
             $this->client->request('GET', $path);

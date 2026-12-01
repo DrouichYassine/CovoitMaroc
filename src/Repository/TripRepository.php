@@ -58,12 +58,14 @@ class TripRepository extends ServiceEntityRepository
                     ->setParameter('now', new \DateTimeImmutable('-2 hours'));
             }
 
-            $qb->orderBy('sFrom.departureAt', 'ASC');
+            $qb->orderBy('sFrom.departureAt', 'ASC')
+                ->addOrderBy('allStops.stopOrder', 'ASC');
         } else {
             $qb->innerJoin('t.stops', 'originStop', 'WITH', 'originStop.stopOrder = 0')
                 ->andWhere('originStop.departureAt >= :now')
                 ->setParameter('now', new \DateTimeImmutable('-2 hours'))
-                ->orderBy('originStop.departureAt', 'ASC');
+                ->orderBy('originStop.departureAt', 'ASC')
+                ->addOrderBy('allStops.stopOrder', 'ASC');
 
             if ($from !== null) {
                 $qb->innerJoin('t.stops', 'sFrom')
@@ -94,11 +96,9 @@ class TripRepository extends ServiceEntityRepository
     /** @return list<Trip> */
     public function findUpcomingHighlights(int $limit = 6): array
     {
-        return $this->createQueryBuilder('t')
-            ->innerJoin('t.driver', 'd')->addSelect('d')
-            ->innerJoin('t.vehicle', 'v')->addSelect('v')
-            ->innerJoin('t.stops', 's')->addSelect('s')
-            ->innerJoin('s.city', 'c')->addSelect('c')
+        // Step 1: fetch limited trip IDs first so LIMIT never truncates joined TripStop rows.
+        $idRows = $this->createQueryBuilder('t')
+            ->select('t.id')
             ->innerJoin('t.stops', 'originStop', 'WITH', 'originStop.stopOrder = 0')
             ->andWhere('t.status = :status')
             ->andWhere('originStop.departureAt >= :now')
@@ -106,6 +106,24 @@ class TripRepository extends ServiceEntityRepository
             ->setParameter('now', new \DateTimeImmutable())
             ->orderBy('originStop.departureAt', 'ASC')
             ->setMaxResults($limit)
+            ->getQuery()
+            ->getScalarResult();
+
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $idRows);
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('t')
+            ->innerJoin('t.driver', 'd')->addSelect('d')
+            ->innerJoin('t.vehicle', 'v')->addSelect('v')
+            ->innerJoin('t.stops', 's')->addSelect('s')
+            ->innerJoin('s.city', 'c')->addSelect('c')
+            ->innerJoin('t.stops', 'originStop', 'WITH', 'originStop.stopOrder = 0')
+            ->andWhere('t.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->orderBy('originStop.departureAt', 'ASC')
+            ->addOrderBy('s.stopOrder', 'ASC')
             ->getQuery()
             ->getResult();
     }
@@ -120,6 +138,7 @@ class TripRepository extends ServiceEntityRepository
             ->andWhere('t.driver = :driver')
             ->setParameter('driver', $driver)
             ->orderBy('t.createdAt', 'DESC')
+            ->addOrderBy('s.stopOrder', 'ASC')
             ->getQuery()
             ->getResult();
     }
