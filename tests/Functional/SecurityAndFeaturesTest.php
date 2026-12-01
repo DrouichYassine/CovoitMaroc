@@ -1,0 +1,384 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Entity\Booking;
+use App\Entity\City;
+use App\Entity\Review;
+use App\Entity\Trip;
+use App\Entity\TripRequest;
+use App\Entity\User;
+use App\Entity\Vehicle;
+use App\Enum\BookingStatus;
+use App\Enum\TripRequestStatus;
+use App\Enum\TripStatus;
+use App\Exception\CancellationNotAllowedException;
+use App\Exception\CovoiturageDomainException;
+use App\Exception\TripModificationLockedException;
+use App\Service\BookingService;
+use App\Service\CancellationService;
+use App\Service\TripManagementService;
+use App\Service\TripRequestService;
+
+final class SecurityAndFeaturesTest extends DatabaseTestCase
+{
+    public function testAuthenticationSecurityAndRoleEscalationPrevention(): void
+    {
+        $crawler = $this->client->request('GET', '/register');
+        self::assertResponseIsSuccessful();
+
+        $form = $crawler->selectButton('Créer mon compte')->form([
+            'registration_form[accountType]' => 'passenger',
+            'registration_form[firstName]' => 'Sec',
+            'registration_form[lastName]' => 'Tester',
+            'registration_form[email]' => 'sec@test.ma',
+            'registration_form[plainPassword][first]' => 'ValidPass123!',
+            'registration_form[plainPassword][second]' => 'ValidPass123!',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/login');
+
+        $savedUser = $this->em->getRepository(User::class)->findOneBy(['email' => 'sec@test.ma']);
+        self::assertNotNull($savedUser);
+        self::assertNotSame('ValidPass123!', $savedUser->getPassword(), 'Password must be hashed');
+        self::assertNotContains('ROLE_ADMIN', $savedUser->getRoles());
+        self::assertContains('ROLE_PASSENGER', $savedUser->getRoles());
+
+        // Duplicate registration must fail cleanly
+        $crawler2 = $this->client->request('GET', '/register');
+        $dupForm = $crawler2->selectButton('Créer mon compte')->form([
+            'registration_form[accountType]' => 'passenger',
+            'registration_form[firstName]' => 'Dup',
+            'registration_form[lastName]' => 'User',
+            'registration_form[email]' => 'sec@test.ma',
+            'registration_form[plainPassword][first]' => 'ValidPass123!',
+            'registration_form[plainPassword][second]' => 'ValidPass123!',
+        ]);
+        $this->client->submit($dupForm);
+        self::assertResponseIsSuccessful();
+
+        // Wrong password login must fail
+        $loginCrawler = $this->client->request('GET', '/login');
+        $badLogin = $loginCrawler->selectButton('Se connecter')->form([
+            '_username' => 'sec@test.ma',
+            '_password' => 'WrongPassword!',
+        ]);
+        $this->client->submit($badLogin);
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        self::assertSelectorExists('.alert-danger');
+
+        // Tampered CSRF on login must fail
+        $this->client->request('POST', '/login', [
+            '_csrf_token' => 'forged-token',
+            '_username' => 'sec@test.ma',
+            '_password' => 'ValidPass123!',
+        ]);
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        self::assertSelectorExists('.alert-danger');
+    }
+
+    public function testCsrfProtectionBlocksForgedStateChanges(): void
+    {
+        $driver = $this->createUser('drv.csrf@test.ma', 'Driver', 'Csrf', ['ROLE_DRIVER']);
+        $passenger = $this->createUser('pax.csrf@test.ma', 'Pax', 'Csrf', ['ROLE_PASSENGER']);
+        $admin = $this->createUser('adm.csrf@test.ma', 'Admin', 'Csrf', ['ROLE_ADMIN']);
+
+        $c1 = $this->createCity('Agadir', 'agadir', 30.4278, -9.5981);
+        $c2 = $this->createCity('Marrakech', 'marrakech', 31.6295, -7.9811);
+        $vehicle = $this->createVehicle($driver, 3);
+        $trip = $this->createMultiStopTrip($driver, $vehicle, [
+            [$c1, new \DateTimeImmutable('+2 days 08:00'), 0],
+            [$c2, new \DateTimeImmutable('+2 days 11:00'), 115],
+        ]);
+        $stops = $trip->getStops()->getValues();
+
+        /** @var BookingService $bookingService */
+        $bookingService = static::getContainer()->get(BookingService::class);
+        $booking = $bookingService->book($passenger, (int) $trip->getId(), (int) $stops[0]->getId(), (int) $stops[1]->getId(), 1);
+
+        $req = (new TripRequest())
+            ->setPassenger($passenger)
+            ->setDepartureCity($c1)
+            ->setArrivalCity($c2)
+            ->setDepartureMeetingPoint('Centre')
+            ->setArrivalMeetingPoint('Gare')
+            ->setDesiredDepartureAt(new \DateTimeImmutable('+3 days 09:00'))
+            ->setSeatsRequested(1);
+        $this->em->persist($req);
+        $this->em->flush();
+
+        $tripId = (int) $trip->getId();
+        $bookingId = (int) $booking->getId();
+        $reqId = (int) $req->getId();
+        $vehicleId = (int) $vehicle->getId();
+        $driverId = (int) $driver->getId();
+
+        // Passenger forged CSRF on book / cancel booking / cancel request
+        $this->client->loginUser($passenger);
+        $this->client->request('POST', '/trips/' . $tripId . '/book', [
+            '_token' => 'bad',
+            'departure_stop_id' => $stops[0]->getId(),
+            'arrival_stop_id' => $stops[1]->getId(),
+            'seats' => 1,
+        ]);
+        self::assertCount(1, $this->em->getRepository(Booking::class)->findAll());
+
+        $this->client->request('POST', '/bookings/' . $bookingId . '/cancel', ['_token' => 'bad']);
+        $this->em->clear();
+        self::assertSame(BookingStatus::CONFIRMED, $this->em->find(Booking::class, $bookingId)?->getStatus());
+
+        $this->client->request('POST', '/requests/' . $reqId . '/cancel', ['_token' => 'bad']);
+        $this->em->clear();
+        self::assertSame(TripRequestStatus::OPEN, $this->em->find(TripRequest::class, $reqId)?->getStatus());
+
+        // Driver forged CSRF on trip complete / cancel / accept request / delete vehicle
+        $this->client->loginUser($driver);
+        $this->client->request('POST', '/driver/trips/' . $tripId . '/complete', ['_token' => 'bad']);
+        $this->client->request('POST', '/driver/trips/' . $tripId . '/cancel', ['_token' => 'bad']);
+        $this->client->request('POST', '/driver/requests/' . $reqId . '/accept', ['_token' => 'bad', 'vehicle_id' => $vehicleId]);
+        $this->client->request('POST', '/driver/vehicles/' . $vehicleId . '/delete', ['_token' => 'bad']);
+
+        $this->em->clear();
+        self::assertSame(TripStatus::PUBLISHED, $this->em->find(Trip::class, $tripId)?->getStatus());
+        self::assertSame(TripRequestStatus::OPEN, $this->em->find(TripRequest::class, $reqId)?->getStatus());
+        self::assertNotNull($this->em->find(Vehicle::class, $vehicleId));
+
+        // Admin forged CSRF on cancel trip / toggle user verified
+        $this->client->loginUser($admin);
+        $this->client->request('POST', '/admin/trips/' . $tripId . '/cancel', ['_token' => 'bad']);
+        $this->client->request('POST', '/admin/users/' . $driverId . '/toggle-verified', ['_token' => 'bad']);
+
+        $this->em->clear();
+        self::assertSame(TripStatus::PUBLISHED, $this->em->find(Trip::class, $tripId)?->getStatus());
+        self::assertFalse((bool) $this->em->find(User::class, $driverId)?->isVerified());
+    }
+
+    public function testIdorHorizontalAndVerticalAuthorizationBoundaries(): void
+    {
+        $driverA = $this->createUser('drva@test.ma', 'Driver', 'A', ['ROLE_DRIVER']);
+        $driverB = $this->createUser('drvb@test.ma', 'Driver', 'B', ['ROLE_DRIVER']);
+        $paxA = $this->createUser('paxa@test.ma', 'Pax', 'A', ['ROLE_PASSENGER']);
+        $paxB = $this->createUser('paxb@test.ma', 'Pax', 'B', ['ROLE_PASSENGER']);
+
+        $c1 = $this->createCity('Agadir', 'agadir', 30.4278, -9.5981);
+        $c2 = $this->createCity('Marrakech', 'marrakech', 31.6295, -7.9811);
+        $vA = $this->createVehicle($driverA, 3);
+        $vB = $this->createVehicle($driverB, 3);
+
+        $tripA = $this->createMultiStopTrip($driverA, $vA, [
+            [$c1, new \DateTimeImmutable('+2 days 08:00'), 0],
+            [$c2, new \DateTimeImmutable('+2 days 11:00'), 115],
+        ]);
+        $stops = $tripA->getStops()->getValues();
+
+        /** @var BookingService $bookingService */
+        $bookingService = static::getContainer()->get(BookingService::class);
+        $bookingA = $bookingService->book($paxA, (int) $tripA->getId(), (int) $stops[0]->getId(), (int) $stops[1]->getId(), 1);
+
+        $reqA = (new TripRequest())
+            ->setPassenger($paxA)
+            ->setDepartureCity($c1)
+            ->setArrivalCity($c2)
+            ->setDepartureMeetingPoint('Centre')
+            ->setArrivalMeetingPoint('Gare')
+            ->setDesiredDepartureAt(new \DateTimeImmutable('+3 days 09:00'))
+            ->setSeatsRequested(1);
+        $this->em->persist($reqA);
+        $this->em->flush();
+
+        // HTTP horizontal isolation checks (403 Forbidden)
+        $this->client->loginUser($paxB);
+        $this->client->request('GET', '/bookings/' . $bookingA->getId() . '/review');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser($driverB);
+        $this->client->request('GET', '/driver/trips/' . $tripA->getId() . '/edit');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('POST', '/driver/vehicles/' . $vA->getId() . '/delete', ['_token' => 'any']);
+        self::assertResponseStatusCodeSame(403);
+
+        // Domain service horizontal isolation checks (ownership enforcement)
+        /** @var CancellationService $cancelService */
+        $cancelService = static::getContainer()->get(CancellationService::class);
+        /** @var TripRequestService $requestService */
+        $requestService = static::getContainer()->get(TripRequestService::class);
+        /** @var TripManagementService $tripManagement */
+        $tripManagement = static::getContainer()->get(TripManagementService::class);
+
+        $paxBFresh = $this->em->find(User::class, $paxB->getId());
+        $driverBFresh = $this->em->find(User::class, $driverB->getId());
+        $tripAFresh = $this->em->find(Trip::class, $tripA->getId());
+        $reqAFresh = $this->em->find(TripRequest::class, $reqA->getId());
+        $vAFresh = $this->em->find(Vehicle::class, $vA->getId());
+        self::assertNotNull($paxBFresh);
+        self::assertNotNull($driverBFresh);
+        self::assertNotNull($tripAFresh);
+        self::assertNotNull($reqAFresh);
+        self::assertNotNull($vAFresh);
+        self::assertNotNull($vB->getId());
+
+        foreach ([
+            static fn () => $cancelService->cancelByPassenger((int) $bookingA->getId(), $paxBFresh),
+            static fn () => $requestService->cancelRequest($reqAFresh, $paxBFresh),
+            static fn () => $tripManagement->completeTrip($tripAFresh, $driverBFresh),
+            static fn () => $cancelService->cancelTripByDriver((int) $tripAFresh->getId(), $driverBFresh),
+            static fn () => $requestService->acceptRequest((int) $reqAFresh->getId(), $driverBFresh, $vAFresh),
+        ] as $unauthorizedCall) {
+            $blocked = false;
+            try {
+                $unauthorizedCall();
+            } catch (CancellationNotAllowedException|TripModificationLockedException|CovoiturageDomainException) {
+                $blocked = true;
+            }
+            self::assertTrue($blocked, 'Unauthorized cross-user action must throw a domain exception');
+        }
+    }
+
+    public function testEndToEndHttpFeaturesAndXssEscaping(): void
+    {
+        $driver = $this->createUser('e2e.drv@test.ma', 'Salma', 'Driver', ['ROLE_DRIVER']);
+        $passenger = $this->createUser('e2e.pax@test.ma', 'Nadia', 'Client', ['ROLE_PASSENGER']);
+        $admin = $this->createUser('e2e.adm@test.ma', 'Admin', 'Root', ['ROLE_ADMIN']);
+
+        $agadir = $this->createCity('Agadir', 'agadir', 30.4278, -9.5981);
+        $essaouira = $this->createCity('Essaouira', 'essaouira', 31.5085, -9.7595);
+        $marrakech = $this->createCity('Marrakech', 'marrakech', 31.6295, -7.9811);
+
+        $driverId = (int) $driver->getId();
+
+        // 1. Driver adds vehicle & publishes multi-stop trip via HTTP
+        $this->client->loginUser($driver);
+        $vehCrawler = $this->client->request('GET', '/driver/vehicles');
+        self::assertResponseIsSuccessful();
+        $vehForm = $vehCrawler->selectButton('Enregistrer le véhicule')->form([
+            'vehicle[brand]' => 'Dacia',
+            'vehicle[model]' => 'Logan <script>alert(1)</script>',
+            'vehicle[color]' => 'Blanc',
+            'vehicle[plateNumber]' => '999-A-33',
+            'vehicle[totalSeats]' => '3',
+        ]);
+        $this->client->submit($vehForm);
+        self::assertResponseRedirects('/driver/vehicles');
+        $this->client->followRedirect();
+        $vehHtml = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('<script>alert(1)</script>', $vehHtml);
+        self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $vehHtml);
+
+        $vehicle = $this->em->getRepository(Vehicle::class)->findOneBy(['owner' => $driver]);
+        self::assertNotNull($vehicle);
+
+        $newTripCrawler = $this->client->request('GET', '/driver/trips/new');
+        self::assertResponseIsSuccessful();
+        $createToken = (string) $newTripCrawler->filter('input[name="_token"]')->attr('value');
+
+        $t0 = (new \DateTimeImmutable('+2 days 08:00'))->format('Y-m-d\TH:i');
+        $t1 = (new \DateTimeImmutable('+2 days 10:30'))->format('Y-m-d\TH:i');
+        $t2 = (new \DateTimeImmutable('+2 days 13:00'))->format('Y-m-d\TH:i');
+
+        $this->client->request('POST', '/driver/trips/new', [
+            '_token' => $createToken,
+            'vehicle_id' => $vehicle->getId(),
+            'total_seats' => 3,
+            'notes' => 'Test trajet E2E',
+            'stops' => [
+                0 => ['city_id' => $agadir->getId(), 'meeting_point' => 'Technopark', 'departure_at' => $t0, 'cumulative_price_mad' => 0],
+                1 => ['city_id' => $essaouira->getId(), 'meeting_point' => 'Bab Doukkala', 'departure_at' => $t1, 'cumulative_price_mad' => 80],
+                2 => ['city_id' => $marrakech->getId(), 'meeting_point' => 'Gare Guéliz', 'departure_at' => $t2, 'cumulative_price_mad' => 160],
+            ],
+        ]);
+        self::assertResponseRedirects('/driver/trips');
+
+        $trip = $this->em->getRepository(Trip::class)->findOneBy(['driver' => $driver]);
+        self::assertNotNull($trip);
+        self::assertCount(3, $trip->getStops());
+        $stops = $trip->getStops()->getValues();
+
+        // 2. Passenger searches segment Agadir -> Essaouira, books 2 seats via HTTP
+        $this->client->loginUser($passenger);
+        $this->client->request('GET', '/search', [
+            'trip_search' => [
+                'from' => (string) $agadir->getId(),
+                'to' => (string) $essaouira->getId(),
+                'seats' => '2',
+            ],
+        ]);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('80 MAD', (string) $this->client->getResponse()->getContent());
+
+        $showCrawler = $this->client->request('GET', '/trips/' . $trip->getId());
+        self::assertResponseIsSuccessful();
+        $bookToken = (string) $showCrawler->filter('#bookingForm input[name="_token"]')->attr('value');
+
+        $this->client->request('POST', '/trips/' . $trip->getId() . '/book', [
+            '_token' => $bookToken,
+            'departure_stop_id' => $stops[0]->getId(),
+            'arrival_stop_id' => $stops[1]->getId(),
+            'seats' => 2,
+        ]);
+        self::assertResponseRedirects('/bookings');
+
+        $booking = $this->em->getRepository(Booking::class)->findOneBy(['passenger' => $passenger]);
+        self::assertNotNull($booking);
+        self::assertSame(160, $booking->getTotalPriceMad());
+
+        // 3. Driver completes trip via HTTP -> Passenger submits review -> Public profile shows rating (XSS escaped)
+        $this->client->loginUser($driver);
+        $drvTripsCrawler = $this->client->request('GET', '/driver/trips');
+        self::assertResponseIsSuccessful();
+        $actionToken = (string) $drvTripsCrawler->filter(sprintf('form[action="/driver/trips/%d/complete"] input[name="_token"]', $trip->getId()))->attr('value');
+        $this->client->request('POST', '/driver/trips/' . $trip->getId() . '/complete', ['_token' => $actionToken]);
+        self::assertResponseRedirects('/driver/trips');
+
+        $this->client->loginUser($passenger);
+        $revCrawler = $this->client->request('GET', '/bookings/' . $booking->getId() . '/review');
+        self::assertResponseIsSuccessful();
+        $revForm = $revCrawler->selectButton('Publier l\'avis')->form([
+            'review[rating]' => '5',
+            'review[comment]' => 'Super trajet <script>xss</script>',
+        ]);
+        $this->client->submit($revForm);
+        self::assertResponseRedirects('/bookings');
+
+        $this->client->request('GET', '/users/' . $driverId);
+        self::assertResponseIsSuccessful();
+        $profileHtml = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('<script>xss</script>', $profileHtml);
+        self::assertStringContainsString('5.00', $profileHtml);
+
+        // 4. Admin moderates (deletes) the review and checks driver rating resets cleanly
+        $this->client->loginUser($admin);
+        $revAdminCrawler = $this->client->request('GET', '/admin/reviews');
+        self::assertResponseIsSuccessful();
+        $review = $this->em->getRepository(Review::class)->findOneBy(['target' => $driverId]);
+        self::assertNotNull($review);
+
+        $delToken = (string) $revAdminCrawler->filter(sprintf('form[action="/admin/reviews/%d/delete"] input[name="_token"]', $review->getId()))->attr('value');
+        $this->client->request('POST', '/admin/reviews/' . $review->getId() . '/delete', ['_token' => $delToken]);
+        self::assertResponseRedirects('/admin/reviews');
+
+        $this->em->clear();
+        $refreshedDriver = $this->em->find(User::class, $driverId);
+        self::assertNotNull($refreshedDriver);
+        self::assertSame(0, $refreshedDriver->getRatingsCount());
+        self::assertNull($refreshedDriver->getAverageRating());
+
+        // 5. Admin creates a city via HTTP
+        $citiesCrawler = $this->client->request('GET', '/admin/cities');
+        self::assertResponseIsSuccessful();
+        $cityToken = (string) $citiesCrawler->filter('form input[name="_token"]')->last()->attr('value');
+        $this->client->request('POST', '/admin/cities', [
+            '_token' => $cityToken,
+            'name' => 'Chefchaouen',
+            'region' => 'Tanger-Tétouan-Al Hoceïma',
+            'latitude' => '35.1688',
+            'longitude' => '-5.2636',
+            'is_popular' => '1',
+        ]);
+        self::assertResponseRedirects('/admin/cities');
+        self::assertNotNull($this->em->getRepository(City::class)->findOneBySlug('chefchaouen'));
+    }
+}
