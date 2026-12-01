@@ -9,8 +9,8 @@
 
 1. Cloner le dépôt :
    ```bash
-   git clone <url-du-depot>
-   cd <nom-du-dossier>
+   git clone https://github.com/DrouichYassine/CovoitMaroc.git
+   cd CovoitMaroc
    ```
 2. (Optionnel) Copier `.env.example` vers `.env.local` si vous souhaitez personnaliser les variables (ex. `OSM_USER_AGENT`) :
    ```bash
