@@ -22,9 +22,9 @@
                     <div class="col-md-6">{{ form_row(form.arrivalCity) }}</div>
                     <div class="col-md-6">{{ form_row(form.departureMeetingPoint) }}</div>
                     <div class="col-md-6">{{ form_row(form.arrivalMeetingPoint) }}</div>
-                    <div class="col-md-6">{{ form_row(form.desiredDepartureAt) }}</div>
+                    <div class="col-md-5">{{ form_row(form.desiredDepartureAt) }}</div>
                     <div class="col-md-3">{{ form_row(form.seatsRequested) }}</div>
-                    <div class="col-md-3">{{ form_row(form.maxPriceMad) }}</div>
+                    <div class="col-md-4">{{ form_row(form.maxPriceMad) }}</div>
                     <div class="col-12">{{ form_row(form.notes) }}</div>
                 </div>
                 <button type="submit" class="btn btn-primary w-100 py-2 mt-3 fw-semibold">
@@ -35,4 +35,31 @@
         </div>
     </div>
 </div>
+
+<script>
+    (() => {
+        const fromSelect = document.getElementById('{{ form.departureCity.vars.id }}');
+        const toSelect = document.getElementById('{{ form.arrivalCity.vars.id }}');
+        if (!fromSelect || !toSelect) return;
+
+        function syncCityOptions(sourceSelect, targetSelect) {
+            const selected = sourceSelect.value;
+            if (selected && targetSelect.value === selected) {
+                targetSelect.value = '';
+            }
+            Array.from(targetSelect.options).forEach((opt) => {
+                if (!opt.value) return;
+                const isSame = selected !== '' && opt.value === selected;
+                opt.disabled = isSame;
+                opt.hidden = isSame;
+            });
+        }
+
+        fromSelect.addEventListener('change', () => syncCityOptions(fromSelect, toSelect));
+        toSelect.addEventListener('change', () => syncCityOptions(toSelect, fromSelect));
+
+        syncCityOptions(fromSelect, toSelect);
+        syncCityOptions(toSelect, fromSelect);
+    })();
+</script>
 {% endblock %}

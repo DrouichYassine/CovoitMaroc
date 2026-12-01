@@ -52,7 +52,7 @@ final class TripRequestController extends AbstractController
         }
 
         return $this->render('request/new.html.twig', [
-            'form' => $form->createView(),
+            'form' => $form,
         ]);
     }
 

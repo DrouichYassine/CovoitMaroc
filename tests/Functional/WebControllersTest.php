@@ -138,6 +138,43 @@ final class WebControllersTest extends DatabaseTestCase
         self::assertStringContainsString('Yassine', (string) $this->client->getResponse()->getContent());
     }
 
+    public function testTripRequestFormValidationRules(): void
+    {
+        $passenger = $this->createUser('req.val@test.ma', 'Nadia', 'Val', ['ROLE_PASSENGER']);
+        $c1 = $this->createCity('Agadir', 'agadir', 30.4278, -9.5981);
+        $c2 = $this->createCity('Marrakech', 'marrakech', 31.6295, -7.9811);
+
+        $this->client->loginUser($passenger);
+        $crawler = $this->client->request('GET', '/requests/new');
+        self::assertResponseIsSuccessful();
+
+        // Same city + missing meeting points must fail validation (422)
+        $badForm = $crawler->selectButton('Publier ma demande de trajet')->form([
+            'trip_request[departureCity]' => (string) $c1->getId(),
+            'trip_request[arrivalCity]' => (string) $c1->getId(),
+            'trip_request[departureMeetingPoint]' => '',
+            'trip_request[arrivalMeetingPoint]' => '',
+            'trip_request[desiredDepartureAt]' => (new \DateTimeImmutable('+2 days 09:00'))->format('Y-m-d\TH:i'),
+            'trip_request[seatsRequested]' => '1',
+        ]);
+        $this->client->submit($badForm);
+        self::assertResponseStatusCodeSame(422);
+
+        // Distinct cities + required meeting points, leaving optional maxPriceMad & notes blank => succeeds (302)
+        $goodForm = $crawler->selectButton('Publier ma demande de trajet')->form([
+            'trip_request[departureCity]' => (string) $c1->getId(),
+            'trip_request[arrivalCity]' => (string) $c2->getId(),
+            'trip_request[departureMeetingPoint]' => 'Place El Amal',
+            'trip_request[arrivalMeetingPoint]' => 'Gare Guéliz',
+            'trip_request[desiredDepartureAt]' => (new \DateTimeImmutable('+2 days 09:00'))->format('Y-m-d\TH:i'),
+            'trip_request[seatsRequested]' => '2',
+            'trip_request[maxPriceMad]' => '',
+            'trip_request[notes]' => '',
+        ]);
+        $this->client->submit($goodForm);
+        self::assertResponseRedirects('/requests');
+    }
+
     public function testApiRoutingEstimateReturnsJson(): void
     {
         $c1 = $this->createCity('Agadir', 'agadir', 30.4278, -9.5981);
