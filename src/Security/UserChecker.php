@@ -19,7 +19,7 @@ final class UserChecker implements UserCheckerInterface
 
         if ($user->isSuspended()) {
             throw new CustomUserMessageAccountStatusException(
-                'Votre compte a été suspendu par un administrateur.'
+                'Votre compte a été suspendu.'
             );
         }
     }
@@ -32,7 +32,7 @@ final class UserChecker implements UserCheckerInterface
 
         if ($user->isSuspended()) {
             throw new CustomUserMessageAccountStatusException(
-                'Votre compte a été suspendu par un administrateur.'
+                'Votre compte a été suspendu.'
             );
         }
     }
