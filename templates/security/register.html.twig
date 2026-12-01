@@ -9,6 +9,7 @@
             <div class="card-body p-4">
                 <h1 class="h4 fw-bold mb-3">Créer un compte</h1>
                 {{ form_start(registrationForm) }}
+                <div class="mb-3">{{ form_row(registrationForm.accountType) }}</div>
                 <div class="row g-2">
                     <div class="col-md-6">{{ form_row(registrationForm.firstName) }}</div>
                     <div class="col-md-6">{{ form_row(registrationForm.lastName) }}</div>

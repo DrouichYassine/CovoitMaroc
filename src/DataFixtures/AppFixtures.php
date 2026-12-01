@@ -8,12 +8,14 @@ use App\Entity\Booking;
 use App\Entity\City;
 use App\Entity\Review;
 use App\Entity\Trip;
+use App\Entity\TripRequest;
 use App\Entity\TripStop;
 use App\Entity\User;
 use App\Entity\Vehicle;
 use App\Enum\BookingStatus;
 use App\Enum\PaymentStatus;
 use App\Enum\ReviewDirection;
+use App\Enum\TripRequestStatus;
 use App\Enum\TripStatus;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
@@ -34,6 +36,7 @@ final class AppFixtures extends Fixture
 
         $this->createUpcomingTripsAndBookings($manager, $cities, $users, $vehicles);
         $this->createCompletedAndCancelledTrips($manager, $cities, $users, $vehicles);
+        $this->createTripRequests($manager, $cities, $users);
 
         $manager->flush();
     }
@@ -91,7 +94,7 @@ final class AppFixtures extends Fixture
             ],
             'salma' => [
                 'email' => 'salma@covoit-maroc.ma',
-                'roles' => ['ROLE_USER'],
+                'roles' => ['ROLE_DRIVER', 'ROLE_PASSENGER'],
                 'firstName' => 'Salma',
                 'lastName' => 'Bennani',
                 'phone' => '+212 6 61 23 45 67',
@@ -100,7 +103,7 @@ final class AppFixtures extends Fixture
             ],
             'youssef' => [
                 'email' => 'youssef@covoit-maroc.ma',
-                'roles' => ['ROLE_USER'],
+                'roles' => ['ROLE_DRIVER', 'ROLE_PASSENGER'],
                 'firstName' => 'Youssef',
                 'lastName' => 'El Amrani',
                 'phone' => '+212 6 62 98 76 54',
@@ -109,7 +112,7 @@ final class AppFixtures extends Fixture
             ],
             'karim' => [
                 'email' => 'karim@covoit-maroc.ma',
-                'roles' => ['ROLE_USER'],
+                'roles' => ['ROLE_DRIVER', 'ROLE_PASSENGER'],
                 'firstName' => 'Karim',
                 'lastName' => 'Tazi',
                 'phone' => '+212 6 63 11 22 33',
@@ -118,7 +121,7 @@ final class AppFixtures extends Fixture
             ],
             'nadia' => [
                 'email' => 'nadia@covoit-maroc.ma',
-                'roles' => ['ROLE_USER'],
+                'roles' => ['ROLE_PASSENGER'],
                 'firstName' => 'Nadia',
                 'lastName' => 'Chraïbi',
                 'phone' => '+212 6 64 44 55 66',
@@ -127,7 +130,7 @@ final class AppFixtures extends Fixture
             ],
             'omar' => [
                 'email' => 'omar@covoit-maroc.ma',
-                'roles' => ['ROLE_USER'],
+                'roles' => ['ROLE_PASSENGER'],
                 'firstName' => 'Omar',
                 'lastName' => 'Idrissi',
                 'phone' => '+212 6 65 77 88 99',
@@ -164,7 +167,6 @@ final class AppFixtures extends Fixture
             'dacia' => [$users['salma'], 'Dacia', 'Sandero Stepway', 'Gris Comète', '12456-A-33', 3, ['Climatisation', 'Bagages moyens', 'Non-fumeur']],
             'clio' => [$users['youssef'], 'Renault', 'Clio 5', 'Blanc Glacier', '45891-B-33', 3, ['Climatisation', 'Musique', 'USB']],
             'peugeot' => [$users['karim'], 'Peugeot', '2008', 'Bleu Vertigo', '78210-A-26', 4, ['Climatisation', 'Grand coffre', 'Non-fumeur']],
-            'hyundai' => [$users['nadia'], 'Hyundai', 'i20', 'Noir', '33902-D-1', 3, ['Climatisation', 'Non-fumeur']],
         ];
 
         $vehicles = [];
@@ -263,9 +265,9 @@ final class AppFixtures extends Fixture
         // Trip 4: Tanger -> Kénitra -> Rabat -> Casablanca
         $this->buildTrip(
             $manager,
-            $users['nadia'],
-            $vehicles['hyundai'],
-            3,
+            $users['karim'],
+            $vehicles['peugeot'],
+            4,
             340.0,
             220,
             155,
@@ -524,5 +526,39 @@ final class AppFixtures extends Fixture
         $manager->persist($booking);
 
         return $booking;
+    }
+
+    /**
+     * @param array<string, City> $cities
+     * @param array<string, User> $users
+     */
+    private function createTripRequests(ObjectManager $manager, array $cities, array $users): void
+    {
+        $req1 = (new TripRequest())
+            ->setPassenger($users['nadia'])
+            ->setDepartureCity($cities['casablanca'])
+            ->setArrivalCity($cities['agadir'])
+            ->setDepartureMeetingPoint('Gare Casa-Voyageurs')
+            ->setArrivalMeetingPoint('Technopark Agadir')
+            ->setDesiredDepartureAt((new \DateTimeImmutable('+3 days'))->setTime(7, 30))
+            ->setSeatsRequested(1)
+            ->setMaxPriceMad(220)
+            ->setNotes('1 valise cabine, flexible à ±30 min.')
+            ->setStatus(TripRequestStatus::OPEN);
+
+        $req2 = (new TripRequest())
+            ->setPassenger($users['omar'])
+            ->setDepartureCity($cities['agadir'])
+            ->setArrivalCity($cities['fes'])
+            ->setDepartureMeetingPoint('Place El Amal, Agadir')
+            ->setArrivalMeetingPoint('Gare ONCF Fès')
+            ->setDesiredDepartureAt((new \DateTimeImmutable('+5 days'))->setTime(8, 0))
+            ->setSeatsRequested(2)
+            ->setMaxPriceMad(300)
+            ->setNotes('Voyage à deux étudiants.')
+            ->setStatus(TripRequestStatus::OPEN);
+
+        $manager->persist($req1);
+        $manager->persist($req2);
     }
 }

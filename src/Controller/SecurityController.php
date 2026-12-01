@@ -51,8 +51,15 @@ final class SecurityController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $plainPassword = (string) $form->get('plainPassword')->getData();
+            $accountType = (string) $form->get('accountType')->getData();
+            $roles = match ($accountType) {
+                'driver' => ['ROLE_DRIVER'],
+                'both' => ['ROLE_DRIVER', 'ROLE_PASSENGER'],
+                default => ['ROLE_PASSENGER'],
+            };
+
             $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
-            $user->setRoles(['ROLE_USER']);
+            $user->setRoles($roles);
 
             $entityManager->persist($user);
             $entityManager->flush();

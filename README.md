@@ -4,14 +4,14 @@ Application web réalisée dans le cadre du **PFE Challenge EMC** avec **Symfony
 
 ## Niveaux atteints (5 / 5)
 
-- [x] **Niveau 1 — Modéliser** : Schéma MySQL 8 complet (`User`, `Vehicle`, `City`, `Trip`, `TripStop`, `Booking`, `Review`), migrations Doctrine, fixtures réalistes (16 villes marocaines, trajets multi-étapes, réservations partielles, avis) et back-office d'administration (`/admin`).
+- [x] **Niveau 1 — Modéliser** : Schéma MySQL 8 complet (`User`, `Vehicle`, `City`, `Trip`, `TripStop`, `Booking`, `Review`, `TripRequest`), migrations Doctrine, fixtures réalistes (16 villes marocaines, trajets multi-étapes, demandes clients, réservations partielles, avis) et back-office d'administration (`/admin`).
 - [x] **Niveau 2 — Faire respecter les règles** :
   - Disponibilité des places calculée par tronçon élémentaire $[k, k+1)$ avec revente automatique des places libérées aux étapes intermédiaires.
-  - Verrouillage pessimiste MySQL (`LockMode::PESSIMISTIC_WRITE` / `SELECT ... FOR UPDATE`) empêchant toute surréservation concurrente.
+  - Verrouillage pessimiste MySQL (`LockMode::PESSIMISTIC_WRITE` / `SELECT ... FOR UPDATE`) empêchant toute surréservation concurrente et toute double prise en charge d'une demande client.
   - Règles d'annulation différenciées (passager : 100 % > 24h, 50 % 2h–24h, 0 % < 2h ; conducteur : remboursement 100 % de tous les passagers).
   - Verrouillage des modifications d'étapes après réservation et avis bidirectionnels uniquement après trajet `COMPLETED`.
   - Suite de tests unitaires et fonctionnels PHPUnit sur base MySQL dédiée.
-- [x] **Niveau 3 — En faire un produit** : Comptes unifiés conducteur/passager + admin, recherche multi-critères par segment et date, fiche trajet avec carte Leaflet et sélecteur dynamique de tronçon, espace conducteur (véhicules, publication multi-étapes, gestion passagers, clôture de trajet), espace passager, profils publics notés.
+- [x] **Niveau 3 — En faire un produit** : Séparation claire Client/Passager (`ROLE_PASSENGER`) et Conducteur (`ROLE_DRIVER`) avec option d'activation des deux rôles, demandes de trajets publiées par les clients et prises en charge en un clic par un conducteur, recherche multi-critères par segment et date, fiche trajet avec carte Leaflet et sélecteur dynamique de tronçon, espace conducteur (véhicules, publication multi-étapes, demandes clients, clôture de trajet), espace passager, profils publics notés.
 - [x] **Niveau 4 — S'ouvrir au monde** : Géocodage **Nominatim** (limité à 1 req/s, User-Agent dédié, cache 30 jours) et calcul d'itinéraire routier **OSRM** multi-étapes (cache 7 jours + fallback Haversine) avec suggestion de prix à `0,45 MAD/km`.
 - [x] **Niveau 5 — Livrer** : Stack Docker complète (`compose.yaml` avec MySQL 8, PHP 8.4-FPM, Nginx), migrations et fixtures automatiques au démarrage, guide `INSTALL.md`.
 

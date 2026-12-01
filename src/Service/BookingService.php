@@ -114,6 +114,7 @@ final class BookingService
                 ->setRefundAmountMad(0)
                 ->setBookedAt($now);
 
+            $trip->addBooking($booking);
             $this->entityManager->persist($booking);
             $this->entityManager->flush();
 

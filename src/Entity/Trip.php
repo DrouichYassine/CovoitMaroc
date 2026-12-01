@@ -277,6 +277,16 @@ class Trip
         return $this->bookings;
     }
 
+    public function addBooking(Booking $booking): static
+    {
+        if (!$this->bookings->contains($booking)) {
+            $this->bookings->add($booking);
+            $booking->setTrip($this);
+        }
+
+        return $this;
+    }
+
     public function getOriginStop(): ?TripStop
     {
         $origin = null;

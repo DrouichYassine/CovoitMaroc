@@ -1,0 +1,72 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes demandes de trajet — CovoitMaroc{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-megaphone text-primary me-2"></i>Mes demandes de trajet</h1>
+        <p class="text-muted small mb-0">Publiez votre besoin : un conducteur disponible pourra prendre en charge votre trajet.</p>
+    </div>
+    <a href="{{ path('app_trip_request_new') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Nouvelle demande
+    </a>
+</div>
+
+<div class="d-flex flex-column gap-3">
+    {% for req in requests %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge {{ req.status.badgeClass }}">{{ req.status.label }}</span>
+                        <span class="small text-muted">Demandé le {{ req.createdAt|date('d/m/Y') }}</span>
+                    </div>
+                    <h2 class="h5 fw-bold mb-1">{{ req.routeLabel }}</h2>
+                    <div class="small text-muted">
+                        Départ souhaité : <strong>{{ req.desiredDepartureAt|date('d/m/Y à H:i') }}</strong> ·
+                        {{ req.seatsRequested }} place(s)
+                        {% if req.maxPriceMad %}· Budget indicatif : <strong>{{ req.maxPriceMad }} MAD / pl.</strong>{% endif %}
+                    </div>
+                    {% if req.departureMeetingPoint or req.arrivalMeetingPoint %}
+                        <div class="small text-muted mt-1">
+                            {% if req.departureMeetingPoint %}<i class="bi bi-geo-alt me-1"></i>Départ : {{ req.departureMeetingPoint }}{% endif %}
+                            {% if req.arrivalMeetingPoint %} · Arrivée : {{ req.arrivalMeetingPoint }}{% endif %}
+                        </div>
+                    {% endif %}
+                    {% if req.notes %}
+                        <div class="small mt-1 fst-italic text-secondary">« {{ req.notes }} »</div>
+                    {% endif %}
+                    {% if req.status.value == 'accepted' and req.acceptedByDriver and req.createdTrip %}
+                        <div class="alert alert-success py-2 px-3 mt-2 mb-0 small">
+                            Pris en charge par <strong>{{ req.acceptedByDriver.fullName }}</strong> !
+                            Votre place est confirmée dans <a href="{{ path('app_bookings') }}" class="alert-link">Mes réservations</a>.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    {% if req.createdTrip %}
+                        <a href="{{ path('app_trip_show', {id: req.createdTrip.id}) }}" class="btn btn-outline-success btn-sm">
+                            Voir le trajet
+                        </a>
+                    {% endif %}
+                    {% if req.status.value == 'open' %}
+                        <form method="post" action="{{ path('app_trip_request_cancel', {id: req.id}) }}"
+                              onsubmit="return confirm('Annuler cette demande de trajet ?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cancel_request_' ~ req.id) }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Annuler</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-light border text-center py-5">
+            <i class="bi bi-megaphone fs-1 text-muted d-block mb-2"></i>
+            <p class="mb-2 fw-semibold">Vous n'avez aucune demande de trajet en cours.</p>
+            <a href="{{ path('app_trip_request_new') }}" class="btn btn-primary btn-sm">Demander un trajet</a>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

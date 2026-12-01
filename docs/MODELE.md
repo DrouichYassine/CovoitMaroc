@@ -16,6 +16,11 @@ erDiagram
     TRIP_STOP ||--o{ BOOKING : "étape_montée"
     TRIP_STOP ||--o{ BOOKING : "étape_descente"
     BOOKING ||--o{ REVIEW : "génère"
+    USER ||--o{ TRIP_REQUEST : "demande"
+    USER ||--o{ TRIP_REQUEST : "prend_en_charge"
+    CITY ||--o{ TRIP_REQUEST : "départ_souhaité"
+    CITY ||--o{ TRIP_REQUEST : "arrivée_souhaitée"
+    TRIP ||--o| TRIP_REQUEST : "issu_de"
 
     USER {
         int id PK
@@ -113,12 +118,32 @@ erDiagram
         text comment
         datetime created_at
     }
+
+    TRIP_REQUEST {
+        int id PK
+        int passenger_id FK
+        int departure_city_id FK
+        int arrival_city_id FK
+        string departure_meeting_point
+        string arrival_meeting_point
+        datetime desired_departure_at
+        int seats_requested
+        int max_price_mad
+        text notes
+        string status
+        int accepted_by_driver_id FK
+        int created_trip_id FK
+        datetime accepted_at
+        datetime created_at
+    }
 ```
 
 ## Justification des choix de modélisation
 
-### 1. Compte utilisateur unifié (`User`)
-Une même personne peut être à la fois conducteur et passager sans posséder deux comptes distincts. Le rôle `ROLE_USER` donne accès à la réservation, à la gestion de véhicules et à la publication de trajets ; le rôle `ROLE_ADMIN` protège uniquement le back-office d'administration (`/admin`). La note agrégée (`average_rating`, `ratings_count`) est dénormalisée sur `User` et recalculée transactionnellement à chaque nouvel avis ou suppression administrative.
+### 1. Rôles distincts Passager / Conducteur & Compte évolutif (`User`)
+- Un **Passager / Client** (`ROLE_PASSENGER`) accède à la recherche, aux réservations et à la création de demandes de trajet (`TripRequest`), sans voir les écrans de publication conducteur.
+- Un **Conducteur** (`ROLE_DRIVER`) gère ses véhicules, publie des trajets multi-étapes et peut prendre en charge les demandes de clients (`TripRequestService::acceptRequest()`).
+- Une même personne peut activer les deux rôles à l'inscription ou depuis son profil (`/profile`), et l'administrateur (`ROLE_ADMIN`) gère le back-office (`/admin`). La note agrégée (`average_rating`, `ratings_count`) est dénormalisée sur `User` et recalculée transactionnellement à chaque nouvel avis ou suppression administrative.
 
 ### 2. Trajets multi-étapes ordonnés (`Trip` & `TripStop`)
 Plutôt que de limiter un trajet à un couple `(départ, arrivée)` fixe, un `Trip` possède une liste ordonnée d'étapes (`TripStop`) contrainte par un index unique `(trip_id, stop_order)`.

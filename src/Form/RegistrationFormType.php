@@ -6,6 +6,7 @@ namespace App\Form;
 
 use App\Entity\User;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
@@ -22,6 +23,17 @@ final class RegistrationFormType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
+            ->add('accountType', ChoiceType::class, [
+                'label' => 'Je m\'inscris en tant que',
+                'mapped' => false,
+                'expanded' => true,
+                'data' => 'passenger',
+                'choices' => [
+                    'Passager (Client) — rechercher et demander des trajets' => 'passenger',
+                    'Conducteur — publier des trajets et prendre des demandes' => 'driver',
+                    'Les deux (Conducteur & Passager)' => 'both',
+                ],
+            ])
             ->add('firstName', TextType::class, ['label' => 'Prénom'])
             ->add('lastName', TextType::class, ['label' => 'Nom'])
             ->add('email', EmailType::class, ['label' => 'Adresse email'])

@@ -2,6 +2,11 @@ security:
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
+    role_hierarchy:
+        ROLE_PASSENGER: ROLE_USER
+        ROLE_DRIVER: ROLE_USER
+        ROLE_ADMIN: [ROLE_DRIVER, ROLE_PASSENGER]
+
     providers:
         app_user_provider:
             entity:
@@ -29,7 +34,8 @@ security:
 
     access_control:
         - { path: ^/admin, roles: ROLE_ADMIN }
-        - { path: ^/driver, roles: ROLE_USER }
+        - { path: ^/driver, roles: ROLE_DRIVER }
+        - { path: ^/requests, roles: ROLE_USER }
         - { path: ^/bookings, roles: ROLE_USER }
         - { path: ^/profile, roles: ROLE_USER }
 

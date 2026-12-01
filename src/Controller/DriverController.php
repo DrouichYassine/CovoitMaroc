@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\City;
 use App\Entity\Trip;
+use App\Entity\TripRequest;
 use App\Entity\TripStop;
 use App\Entity\User;
 use App\Entity\Vehicle;
@@ -14,11 +15,13 @@ use App\Exception\CovoiturageDomainException;
 use App\Form\VehicleType;
 use App\Repository\CityRepository;
 use App\Repository\TripRepository;
+use App\Repository\TripRequestRepository;
 use App\Repository\VehicleRepository;
 use App\Service\CancellationService;
 use App\Service\Routing\OsrmClient;
 use App\Service\SeatAvailabilityService;
 use App\Service\TripManagementService;
+use App\Service\TripRequestService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted('ROLE_USER')]
+#[IsGranted('ROLE_DRIVER')]
 #[Route('/driver')]
 final class DriverController extends AbstractController
 {
@@ -111,6 +114,72 @@ final class DriverController extends AbstractController
         return $this->render('driver/trips.html.twig', [
             'items' => $items,
         ]);
+    }
+
+    #[Route('/requests', name: 'app_driver_requests', methods: ['GET'])]
+    public function requests(
+        TripRequestRepository $tripRequestRepository,
+        VehicleRepository $vehicleRepository,
+    ): Response {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        return $this->render('driver/requests.html.twig', [
+            'requests' => $tripRequestRepository->findOpenRequests(),
+            'vehicles' => $vehicleRepository->findByOwner($user),
+        ]);
+    }
+
+    #[Route('/requests/{id}/accept', name: 'app_driver_request_accept', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function acceptRequest(
+        TripRequest $tripRequest,
+        Request $request,
+        VehicleRepository $vehicleRepository,
+        TripRequestService $tripRequestService,
+    ): Response {
+        if (!$this->isCsrfTokenValid('accept_request_' . $tripRequest->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide.');
+
+            return $this->redirectToRoute('app_driver_requests');
+        }
+
+        /** @var User $driver */
+        $driver = $this->getUser();
+        $vehicle = $vehicleRepository->find($request->request->getInt('vehicle_id'));
+
+        if (!$vehicle instanceof Vehicle) {
+            $this->addFlash('warning', 'Veuillez sélectionner un véhicule valide (ou en ajouter un dans Mes véhicules).');
+
+            return $this->redirectToRoute('app_driver_requests');
+        }
+
+        $priceRaw = $request->request->get('price_per_seat_mad');
+        $pricePerSeat = ($priceRaw !== null && $priceRaw !== '') ? (int) $priceRaw : null;
+        $notes = (string) $request->request->get('notes', '');
+
+        try {
+            $trip = $tripRequestService->acceptRequest(
+                (int) $tripRequest->getId(),
+                $driver,
+                $vehicle,
+                $pricePerSeat,
+                $notes
+            );
+
+            $this->addFlash(
+                'success',
+                sprintf(
+                    'Demande prise en charge ! Le trajet %s est publié et le passager est confirmé.',
+                    $trip->getRouteSummary()
+                )
+            );
+
+            return $this->redirectToRoute('app_driver_trips');
+        } catch (CovoiturageDomainException|\InvalidArgumentException $e) {
+            $this->addFlash('danger', $e->getMessage());
+
+            return $this->redirectToRoute('app_driver_requests');
+        }
     }
 
     #[Route('/trips/new', name: 'app_driver_trip_new', methods: ['GET', 'POST'])]

@@ -32,7 +32,7 @@ abstract class DatabaseTestCase extends WebTestCase
     {
         $conn = $this->em->getConnection();
         $conn->executeStatement('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['review', 'booking', 'trip_stop', 'trip', 'vehicle', 'city', '`user`'] as $table) {
+        foreach (['review', 'booking', 'trip_request', 'trip_stop', 'trip', 'vehicle', 'city', '`user`'] as $table) {
             $conn->executeStatement('DELETE FROM ' . $table);
         }
         $conn->executeStatement('SET FOREIGN_KEY_CHECKS=1');

@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Demandes de passagers — Espace conducteur{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-people text-success me-2"></i>Demandes de passagers</h1>
+        <p class="text-muted small mb-0">Prenez en charge une demande client : le trajet est publié automatiquement et le client confirmé.</p>
+    </div>
+    <a href="{{ path('app_driver_trips') }}" class="btn btn-outline-secondary btn-sm">Mes trajets publiés</a>
+</div>
+
+{% if vehicles is empty %}
+    <div class="alert alert-warning">
+        Vous devez d'abord <a href="{{ path('app_driver_vehicles') }}" class="alert-link">enregistrer un véhicule</a> pour prendre en charge une demande.
+    </div>
+{% endif %}
+
+<div class="row g-4">
+    {% for req in requests %}
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge bg-warning text-dark">{{ req.seatsRequested }} place(s) demandée(s)</span>
+                        <span class="small text-muted">{{ req.desiredDepartureAt|date('d/m/Y à H:i') }}</span>
+                    </div>
+
+                    <h2 class="h5 fw-bold mb-1">{{ req.routeLabel }}</h2>
+                    <div class="small text-muted mb-2">
+                        Client : <a href="{{ path('app_user_profile', {id: req.passenger.id}) }}" class="fw-semibold">{{ req.passenger.fullName }}</a>
+                        {% if req.maxPriceMad %} · Budget indicatif : <strong>{{ req.maxPriceMad }} MAD / place</strong>{% endif %}
+                    </div>
+
+                    {% if req.departureMeetingPoint or req.arrivalMeetingPoint %}
+                        <div class="small text-muted mb-2">
+                            {% if req.departureMeetingPoint %}<div><i class="bi bi-geo-alt text-success me-1"></i>Montée : {{ req.departureMeetingPoint }}</div>{% endif %}
+                            {% if req.arrivalMeetingPoint %}<div><i class="bi bi-flag text-primary me-1"></i>Descente : {{ req.arrivalMeetingPoint }}</div>{% endif %}
+                        </div>
+                    {% endif %}
+
+                    {% if req.notes %}
+                        <p class="small bg-light border rounded p-2 mb-3">{{ req.notes }}</p>
+                    {% endif %}
+
+                    {% if vehicles is not empty and req.passenger.id != app.user.id %}
+                        <form method="post" action="{{ path('app_driver_request_accept', {id: req.id}) }}" class="mt-auto pt-3 border-top">
+                            <input type="hidden" name="_token" value="{{ csrf_token('accept_request_' ~ req.id) }}">
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-7">
+                                    <label class="form-label small mb-1">Véhicule</label>
+                                    <select name="vehicle_id" class="form-select form-select-sm" required>
+                                        {% for v in vehicles %}
+                                            <option value="{{ v.id }}">{{ v.displayName }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label small mb-1">Prix / place (MAD)</label>
+                                    <input type="number" name="price_per_seat_mad" value="{{ req.maxPriceMad ?? '' }}" min="10"
+                                           placeholder="Auto OSRM" class="form-control form-control-sm">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">
+                                <i class="bi bi-check2-circle me-1"></i>Prendre ce trajet
+                            </button>
+                        </form>
+                    {% elseif req.passenger.id == app.user.id %}
+                        <div class="mt-auto pt-2 small text-muted fst-italic">Ceci est votre propre demande.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="col-12">
+            <div class="alert alert-light border text-center py-5">
+                Aucune demande client ouverte pour le moment.
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

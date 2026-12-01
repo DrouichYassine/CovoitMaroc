@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Demander un trajet — CovoitMaroc{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="h3 fw-bold mb-0"><i class="bi bi-megaphone text-primary me-2"></i>Demander un trajet</h1>
+            <a href="{{ path('app_trip_requests') }}" class="btn btn-outline-secondary btn-sm">Mes demandes</a>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <p class="small text-muted mb-3">
+                    Vous ne trouvez pas de départ à votre horaire ? Décrivez votre trajet : dès qu'un conducteur accepte votre demande, le trajet est créé et votre place est automatiquement réservée.
+                </p>
+
+                {{ form_start(form) }}
+                <div class="row g-3">
+                    <div class="col-md-6">{{ form_row(form.departureCity) }}</div>
+                    <div class="col-md-6">{{ form_row(form.arrivalCity) }}</div>
+                    <div class="col-md-6">{{ form_row(form.departureMeetingPoint) }}</div>
+                    <div class="col-md-6">{{ form_row(form.arrivalMeetingPoint) }}</div>
+                    <div class="col-md-6">{{ form_row(form.desiredDepartureAt) }}</div>
+                    <div class="col-md-3">{{ form_row(form.seatsRequested) }}</div>
+                    <div class="col-md-3">{{ form_row(form.maxPriceMad) }}</div>
+                    <div class="col-12">{{ form_row(form.notes) }}</div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 mt-3 fw-semibold">
+                    <i class="bi bi-send me-1"></i>Publier ma demande de trajet
+                </button>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
