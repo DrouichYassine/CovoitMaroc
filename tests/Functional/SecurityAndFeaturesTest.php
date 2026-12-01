@@ -287,11 +287,12 @@ final class SecurityAndFeaturesTest extends DatabaseTestCase
             '_token' => $createToken,
             'vehicle_id' => $vehicle->getId(),
             'total_seats' => 3,
+            'total_price_mad' => 160,
             'notes' => 'Test trajet E2E',
             'stops' => [
-                0 => ['city_id' => $agadir->getId(), 'meeting_point' => 'Technopark', 'departure_at' => $t0, 'cumulative_price_mad' => 0],
-                1 => ['city_id' => $essaouira->getId(), 'meeting_point' => 'Bab Doukkala', 'departure_at' => $t1, 'cumulative_price_mad' => 80],
-                2 => ['city_id' => $marrakech->getId(), 'meeting_point' => 'Gare Guéliz', 'departure_at' => $t2, 'cumulative_price_mad' => 160],
+                0 => ['city_id' => $agadir->getId(), 'meeting_point' => 'Technopark', 'departure_at' => $t0],
+                1 => ['city_id' => $essaouira->getId(), 'meeting_point' => 'Bab Doukkala', 'departure_at' => $t1],
+                2 => ['city_id' => $marrakech->getId(), 'meeting_point' => 'Gare Guéliz', 'departure_at' => $t2],
             ],
         ]);
         self::assertResponseRedirects('/driver/trips');
@@ -300,6 +301,10 @@ final class SecurityAndFeaturesTest extends DatabaseTestCase
         self::assertNotNull($trip);
         self::assertCount(3, $trip->getStops());
         $stops = $trip->getStops()->getValues();
+        self::assertSame(0, $stops[0]->getCumulativePriceMad());
+        self::assertGreaterThan(0, $stops[1]->getCumulativePriceMad());
+        self::assertLessThan(160, $stops[1]->getCumulativePriceMad());
+        self::assertSame(160, $stops[2]->getCumulativePriceMad());
 
         // 2. Passenger searches segment Agadir -> Essaouira, books 2 seats via HTTP
         $this->client->loginUser($passenger);
@@ -311,7 +316,8 @@ final class SecurityAndFeaturesTest extends DatabaseTestCase
             ],
         ]);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('80 MAD', (string) $this->client->getResponse()->getContent());
+        $expectedSegmentPrice = $stops[1]->getCumulativePriceMad();
+        self::assertStringContainsString($expectedSegmentPrice . ' MAD', (string) $this->client->getResponse()->getContent());
 
         $showCrawler = $this->client->request('GET', '/trips/' . $trip->getId());
         self::assertResponseIsSuccessful();
@@ -327,7 +333,7 @@ final class SecurityAndFeaturesTest extends DatabaseTestCase
 
         $booking = $this->em->getRepository(Booking::class)->findOneBy(['passenger' => $passenger]);
         self::assertNotNull($booking);
-        self::assertSame(160, $booking->getTotalPriceMad());
+        self::assertSame($expectedSegmentPrice * 2, $booking->getTotalPriceMad());
 
         // 3. Driver completes trip via HTTP -> Passenger submits review -> Public profile shows rating (XSS escaped)
         $this->client->loginUser($driver);

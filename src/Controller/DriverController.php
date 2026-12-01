@@ -236,6 +236,11 @@ final class DriverController extends AbstractController
                 );
 
                 $routeEstimate = $osrmClient->estimateRoute($waypoints);
+                $hasSingleTotalPrice = $request->request->has('total_price_mad') && $request->request->get('total_price_mad') !== '';
+                $singleTotalPriceMad = $hasSingleTotalPrice ? $request->request->getInt('total_price_mad') : null;
+                if ($singleTotalPriceMad !== null && $singleTotalPriceMad < 1) {
+                    throw new \InvalidArgumentException('Le tarif total du trajet doit être supérieur à 0 MAD.');
+                }
 
                 $trip = (new Trip())
                     ->setDriver($user)
@@ -248,11 +253,30 @@ final class DriverController extends AbstractController
                     ->setRouteGeometry($routeEstimate['geometry'])
                     ->setNotes(trim((string) $request->request->get('notes', '')) ?: null);
 
+                $stopsCount = count($parsedStops);
+                $totalDistanceKm = max(1.0, (float) $routeEstimate['totalDistanceKm']);
+                $prevCumulativePrice = 0;
+
                 foreach ($parsedStops as $idx => $stopData) {
                     $estStop = $routeEstimate['stops'][$idx] ?? [
                         'distanceFromOriginKm' => 0.0,
                         'durationFromOriginMinutes' => 0,
                     ];
+
+                    if ($singleTotalPriceMad !== null) {
+                        if ($idx === 0) {
+                            $cumulativePrice = 0;
+                        } elseif ($idx === $stopsCount - 1) {
+                            $cumulativePrice = $singleTotalPriceMad;
+                        } else {
+                            $ratio = ((float) $estStop['distanceFromOriginKm']) / $totalDistanceKm;
+                            $prorated = (int) (round(($singleTotalPriceMad * $ratio) / 5) * 5);
+                            $cumulativePrice = max($prevCumulativePrice, min($singleTotalPriceMad, $prorated));
+                        }
+                        $prevCumulativePrice = $cumulativePrice;
+                    } else {
+                        $cumulativePrice = $stopData['cumulativePriceMad'];
+                    }
 
                     $stop = (new TripStop())
                         ->setCity($stopData['city'])
@@ -261,7 +285,7 @@ final class DriverController extends AbstractController
                         ->setDepartureAt($stopData['departureAt'])
                         ->setDistanceFromOriginKm((float) $estStop['distanceFromOriginKm'])
                         ->setDurationFromOriginMinutes((int) $estStop['durationFromOriginMinutes'])
-                        ->setCumulativePriceMad($stopData['cumulativePriceMad']);
+                        ->setCumulativePriceMad($cumulativePrice);
 
                     $trip->addStop($stop);
                 }

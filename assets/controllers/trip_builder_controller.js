@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
-    static targets = ['stopsContainer', 'mapContainer', 'summaryBox', 'stopTemplate', 'estimateBtn'];
+    static targets = ['stopsContainer', 'mapContainer', 'summaryBox', 'stopTemplate', 'estimateBtn', 'totalPriceInput'];
     static values = {
         estimateUrl: String,
     };
@@ -60,7 +60,6 @@ export default class extends Controller {
         const rows = this.stopsContainerTarget.querySelectorAll('.stop-row');
         rows.forEach((row, index) => {
             const badge = row.querySelector('.stop-role-badge');
-            const priceInput = row.querySelector('.stop-price-input');
             const removeBtn = row.querySelector('.remove-stop-btn');
 
             if (badge) {
@@ -73,15 +72,6 @@ export default class extends Controller {
                 } else {
                     badge.textContent = `Étape ${index}`;
                     badge.className = 'badge bg-warning text-dark stop-role-badge';
-                }
-            }
-
-            if (priceInput) {
-                if (index === 0) {
-                    priceInput.value = '0';
-                    priceInput.readOnly = true;
-                } else {
-                    priceInput.readOnly = false;
                 }
             }
 
@@ -134,14 +124,14 @@ export default class extends Controller {
             const baseTimeInput = rows[0].querySelector('.stop-time-input');
             const baseDate = baseTimeInput && baseTimeInput.value ? new Date(baseTimeInput.value) : null;
 
+            if (this.hasTotalPriceInputTarget && data.suggestedTotalPriceMad) {
+                this.totalPriceInputTarget.value = String(data.suggestedTotalPriceMad);
+            }
+
             rows.forEach((row, idx) => {
                 const stopEst = data.stops[idx];
                 if (!stopEst) {
                     return;
-                }
-                const priceInput = row.querySelector('.stop-price-input');
-                if (priceInput) {
-                    priceInput.value = String(stopEst.cumulativePriceMad);
                 }
                 if (idx > 0 && baseDate && !Number.isNaN(baseDate.getTime())) {
                     const estTime = new Date(baseDate.getTime() + stopEst.durationFromOriginMinutes * 60000);

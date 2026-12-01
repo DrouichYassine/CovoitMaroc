@@ -40,7 +40,7 @@
                     </div>
                 </div>
 
-                <div class="card border-0 shadow-sm">
+                <div class="card border-0 shadow-sm mb-4">
                     <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <span class="fw-semibold">2. Étapes du trajet (ordre chronologique)</span>
                         <button type="button" class="btn btn-sm btn-warning" data-action="trip-builder#addStop">
@@ -73,10 +73,6 @@
                                         <label class="form-label small">Date &amp; heure</label>
                                         <input type="datetime-local" name="stops[0][departure_at]" value="{{ defaultDeparture }}" class="form-control form-control-sm stop-time-input" required>
                                     </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small">Tarif cumulé (MAD)</label>
-                                        <input type="number" name="stops[0][cumulative_price_mad]" value="0" min="0" class="form-control form-control-sm stop-price-input" readonly>
-                                    </div>
                                 </div>
                             </div>
 
@@ -103,10 +99,6 @@
                                     <div class="col-md-4">
                                         <label class="form-label small">Arrivée estimée</label>
                                         <input type="datetime-local" name="stops[1][departure_at]" class="form-control form-control-sm stop-time-input" required>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small">Tarif cumulé (MAD)</label>
-                                        <input type="number" name="stops[1][cumulative_price_mad]" value="100" min="0" class="form-control form-control-sm stop-price-input" required>
                                     </div>
                                 </div>
                             </div>
@@ -136,10 +128,6 @@
                                         <label class="form-label small">Heure de passage</label>
                                         <input type="datetime-local" name="stops[__INDEX__][departure_at]" class="form-control form-control-sm stop-time-input" required>
                                     </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small">Tarif cumulé (MAD)</label>
-                                        <input type="number" name="stops[__INDEX__][cumulative_price_mad]" value="50" min="0" class="form-control form-control-sm stop-price-input" required>
-                                    </div>
                                 </div>
                             </div>
                         </template>
@@ -154,6 +142,33 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-dark text-white fw-semibold">3. Prix du trajet</div>
+                    <div class="card-body">
+                        <div class="row align-items-center g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="total_price_mad">Tarif total par place (MAD)</label>
+                                <div class="input-group">
+                                    <input type="number"
+                                           name="total_price_mad"
+                                           id="total_price_mad"
+                                           value="100"
+                                           min="1"
+                                           class="form-control"
+                                           data-trip-builder-target="totalPriceInput"
+                                           required>
+                                    <span class="input-group-text">MAD</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="small text-muted">
+                                    Le prix conseillé par OSRM (0,45 MAD/km) est pré-rempli automatiquement lors du calcul de l'itinéraire. En cas d'étapes intermédiaires, les tarifs par tronçon sont calculés proportionnellement à la distance routière.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="col-lg-5">
@@ -165,7 +180,7 @@
                         <div class="trip-map-container mb-3" data-trip-builder-target="mapContainer"></div>
                         <div data-trip-builder-target="summaryBox" class="mb-3">
                             <div class="alert alert-light border small mb-0">
-                                Sélectionnez vos villes puis cliquez sur <strong>Calculer l'itinéraire (OSRM)</strong> pour pré-remplir les horaires et tarifs suggérés (0,45 MAD/km).
+                                Sélectionnez vos villes puis cliquez sur <strong>Calculer l'itinéraire (OSRM)</strong> pour pré-remplir les horaires et le tarif suggéré.
                             </div>
                         </div>
                         <button type="submit" class="btn btn-success w-100 py-2 fw-bold">
