@@ -14,8 +14,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class ProfileController extends AbstractController
@@ -40,34 +38,6 @@ final class ProfileController extends AbstractController
             'user' => $user,
             'form' => $form->createView(),
         ]);
-    }
-
-    #[Route('/profile/enable-driver', name: 'app_profile_enable_driver', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
-    public function enableDriverMode(
-        Request $request,
-        EntityManagerInterface $entityManager,
-        TokenStorageInterface $tokenStorage,
-    ): Response {
-        if (!$this->isCsrfTokenValid('enable_driver', (string) $request->request->get('_token'))) {
-            $this->addFlash('danger', 'Jeton de sécurité invalide.');
-
-            return $this->redirectToRoute('app_profile');
-        }
-
-        /** @var User $user */
-        $user = $this->getUser();
-        $roles = $user->getRoles();
-        if (!in_array('ROLE_DRIVER', $roles, true)) {
-            $roles[] = 'ROLE_DRIVER';
-            $user->setRoles(array_values(array_unique($roles)));
-            $entityManager->flush();
-
-            $tokenStorage->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
-            $this->addFlash('success', 'Espace conducteur activé ! Vous pouvez maintenant ajouter un véhicule et prendre des demandes.');
-        }
-
-        return $this->redirectToRoute('app_driver_vehicles');
     }
 
     #[Route('/users/{id}', name: 'app_user_profile', requirements: ['id' => '\d+'], methods: ['GET'])]

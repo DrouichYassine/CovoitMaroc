@@ -94,7 +94,7 @@ final class AppFixtures extends Fixture
             ],
             'salma' => [
                 'email' => 'salma@covoit-maroc.ma',
-                'roles' => ['ROLE_DRIVER', 'ROLE_PASSENGER'],
+                'roles' => ['ROLE_DRIVER'],
                 'firstName' => 'Salma',
                 'lastName' => 'Bennani',
                 'phone' => '+212 6 61 23 45 67',
@@ -103,7 +103,7 @@ final class AppFixtures extends Fixture
             ],
             'youssef' => [
                 'email' => 'youssef@covoit-maroc.ma',
-                'roles' => ['ROLE_DRIVER', 'ROLE_PASSENGER'],
+                'roles' => ['ROLE_DRIVER'],
                 'firstName' => 'Youssef',
                 'lastName' => 'El Amrani',
                 'phone' => '+212 6 62 98 76 54',
@@ -112,7 +112,7 @@ final class AppFixtures extends Fixture
             ],
             'karim' => [
                 'email' => 'karim@covoit-maroc.ma',
-                'roles' => ['ROLE_DRIVER', 'ROLE_PASSENGER'],
+                'roles' => ['ROLE_DRIVER'],
                 'firstName' => 'Karim',
                 'lastName' => 'Tazi',
                 'phone' => '+212 6 63 11 22 33',
@@ -243,7 +243,7 @@ final class AppFixtures extends Fixture
             ]
         );
         $stops2 = $trip2->getStops()->getValues();
-        $this->createBooking($manager, 'COV-DEMO-1003', $trip2, $users['karim'], $stops2[0], $stops2[1], 1);
+        $this->createBooking($manager, 'COV-DEMO-1003', $trip2, $users['nadia'], $stops2[0], $stops2[1], 1);
 
         // Trip 3: Marrakech -> Béni Mellal -> Fès
         $this->buildTrip(
@@ -343,7 +343,7 @@ final class AppFixtures extends Fixture
             $manager,
             'COV-DEMO-0902',
             $completedTrip,
-            $users['youssef'],
+            $users['nadia'],
             $stopsCompleted[0],
             $stopsCompleted[1],
             1,
@@ -361,7 +361,7 @@ final class AppFixtures extends Fixture
         $r2 = (new Review())
             ->setTrip($completedTrip)
             ->setBooking($b2)
-            ->setAuthor($users['youssef'])
+            ->setAuthor($users['nadia'])
             ->setTarget($users['salma'])
             ->setDirection(ReviewDirection::PASSENGER_TO_DRIVER)
             ->setRating(5)

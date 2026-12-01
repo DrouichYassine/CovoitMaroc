@@ -25,10 +25,42 @@
         </button>
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ path('app_search') }}"><i class="bi bi-search me-1"></i>Rechercher</a>
-                </li>
-                {% if app.user %}
+                {% if not app.user %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_search') }}"><i class="bi bi-search me-1"></i>Rechercher</a>
+                    </li>
+                {% elseif is_granted('ROLE_ADMIN') %}
+                    <li class="nav-item">
+                        <a class="nav-link text-warning fw-semibold" href="{{ path('app_admin_dashboard') }}">
+                            <i class="bi bi-shield-lock me-1"></i>Back-office
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_admin_trips') }}">Trajets</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_admin_bookings') }}">Réservations</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_admin_users') }}">Utilisateurs</a>
+                    </li>
+                {% elseif is_granted('ROLE_DRIVER') %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_driver_requests') }}"><i class="bi bi-people me-1"></i>Demandes clients</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_driver_trip_new') }}"><i class="bi bi-plus-circle me-1"></i>Publier un trajet</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_driver_trips') }}"><i class="bi bi-signpost-2 me-1"></i>Mes trajets</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_driver_vehicles') }}"><i class="bi bi-car-front me-1"></i>Mes véhicules</a>
+                    </li>
+                {% elseif is_granted('ROLE_PASSENGER') %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_search') }}"><i class="bi bi-search me-1"></i>Rechercher</a>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{{ path('app_trip_request_new') }}"><i class="bi bi-megaphone me-1"></i>Demander un trajet</a>
                     </li>
@@ -38,27 +70,6 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ path('app_bookings') }}"><i class="bi bi-ticket-perforated me-1"></i>Mes réservations</a>
                     </li>
-                    {% if is_granted('ROLE_DRIVER') %}
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle text-success fw-semibold" href="#" data-bs-toggle="dropdown">
-                                <i class="bi bi-car-front me-1"></i>Espace conducteur
-                            </a>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" href="{{ path('app_driver_trip_new') }}"><i class="bi bi-plus-circle me-1"></i>Publier un trajet</a></li>
-                                <li><a class="dropdown-item" href="{{ path('app_driver_requests') }}"><i class="bi bi-people me-1"></i>Demandes clients à prendre</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="{{ path('app_driver_trips') }}">Mes trajets publiés</a></li>
-                                <li><a class="dropdown-item" href="{{ path('app_driver_vehicles') }}">Mes véhicules</a></li>
-                            </ul>
-                        </li>
-                    {% endif %}
-                    {% if is_granted('ROLE_ADMIN') %}
-                        <li class="nav-item">
-                            <a class="nav-link text-warning fw-semibold" href="{{ path('app_admin_dashboard') }}">
-                                <i class="bi bi-shield-lock me-1"></i>Back-office
-                            </a>
-                        </li>
-                    {% endif %}
                 {% endif %}
             </ul>
             <ul class="navbar-nav ms-auto">

@@ -29,9 +29,8 @@ final class RegistrationFormType extends AbstractType
                 'expanded' => true,
                 'data' => 'passenger',
                 'choices' => [
-                    'Passager (Client) — rechercher et demander des trajets' => 'passenger',
-                    'Conducteur — publier des trajets et prendre des demandes' => 'driver',
-                    'Les deux (Conducteur & Passager)' => 'both',
+                    'Passager (Client) — rechercher, réserver et demander des trajets' => 'passenger',
+                    'Conducteur — publier des trajets et prendre des demandes clients' => 'driver',
                 ],
             ])
             ->add('firstName', TextType::class, ['label' => 'Prénom'])

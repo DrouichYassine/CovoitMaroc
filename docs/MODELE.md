@@ -140,10 +140,10 @@ erDiagram
 
 ## Justification des choix de modélisation
 
-### 1. Rôles distincts Passager / Conducteur & Compte évolutif (`User`)
-- Un **Passager / Client** (`ROLE_PASSENGER`) accède à la recherche, aux réservations et à la création de demandes de trajet (`TripRequest`), sans voir les écrans de publication conducteur.
-- Un **Conducteur** (`ROLE_DRIVER`) gère ses véhicules, publie des trajets multi-étapes et peut prendre en charge les demandes de clients (`TripRequestService::acceptRequest()`).
-- Une même personne peut activer les deux rôles à l'inscription ou depuis son profil (`/profile`), et l'administrateur (`ROLE_ADMIN`) gère le back-office (`/admin`). La note agrégée (`average_rating`, `ratings_count`) est dénormalisée sur `User` et recalculée transactionnellement à chaque nouvel avis ou suppression administrative.
+### 1. Rôles strictement séparés : Passager / Conducteur / Admin (`User`)
+- Un **Passager / Client** (`ROLE_PASSENGER`) accède exclusivement à la recherche, aux réservations et aux demandes de trajet (`TripRequest`).
+- Un **Conducteur** (`ROLE_DRIVER`) accède exclusivement à l'espace conducteur : gestion de ses véhicules, publication de trajets multi-étapes et prise en charge des demandes clients (`TripRequestService::acceptRequest()`).
+- L'administrateur (`ROLE_ADMIN`) accède exclusivement au back-office (`/admin`). La note agrégée (`average_rating`, `ratings_count`) est dénormalisée sur `User` et recalculée transactionnellement à chaque nouvel avis ou suppression administrative.
 
 ### 2. Trajets multi-étapes ordonnés (`Trip` & `TripStop`)
 Plutôt que de limiter un trajet à un couple `(départ, arrivée)` fixe, un `Trip` possède une liste ordonnée d'étapes (`TripStop`) contrainte par un index unique `(trip_id, stop_order)`.

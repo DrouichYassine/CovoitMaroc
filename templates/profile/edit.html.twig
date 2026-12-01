@@ -17,21 +17,6 @@
                 {{ form_end(form) }}
             </div>
         </div>
-
-        {% if not is_granted('ROLE_DRIVER') %}
-            <div class="card border-0 shadow-sm mt-4">
-                <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-                    <div>
-                        <h2 class="h6 fw-bold mb-1">Vous avez un véhicule ?</h2>
-                        <p class="small text-muted mb-0">Activez l'espace conducteur pour publier vos trajets et prendre en charge les demandes de passagers.</p>
-                    </div>
-                    <form method="post" action="{{ path('app_profile_enable_driver') }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('enable_driver') }}">
-                        <button type="submit" class="btn btn-outline-success btn-sm">Activer le mode conducteur</button>
-                    </form>
-                </div>
-            </div>
-        {% endif %}
     </div>
 </div>
 {% endblock %}

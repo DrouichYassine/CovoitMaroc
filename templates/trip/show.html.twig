@@ -130,6 +130,10 @@
                         Vous êtes le conducteur de ce trajet.
                         <a href="{{ path('app_driver_trips') }}" class="alert-link">Gérer mes trajets</a>.
                     </div>
+                {% elseif app.user and not is_granted('ROLE_PASSENGER') %}
+                    <div class="alert alert-secondary mb-0">
+                        Vous êtes connecté avec un compte {{ is_granted('ROLE_ADMIN') ? 'administrateur' : 'conducteur' }}. Seuls les comptes passagers peuvent réserver une place.
+                    </div>
                 {% else %}
                     <form method="post" action="{{ path('app_trip_book', {id: trip.id}) }}" id="bookingForm">
                         <input type="hidden" name="_token" value="{{ csrf_token('book_trip_' ~ trip.id) }}">

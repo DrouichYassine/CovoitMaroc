@@ -5,7 +5,7 @@ security:
     role_hierarchy:
         ROLE_PASSENGER: ROLE_USER
         ROLE_DRIVER: ROLE_USER
-        ROLE_ADMIN: [ROLE_DRIVER, ROLE_PASSENGER]
+        ROLE_ADMIN: ROLE_USER
 
     providers:
         app_user_provider:
@@ -35,8 +35,9 @@ security:
     access_control:
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/driver, roles: ROLE_DRIVER }
-        - { path: ^/requests, roles: ROLE_USER }
-        - { path: ^/bookings, roles: ROLE_USER }
+        - { path: ^/requests, roles: ROLE_PASSENGER }
+        - { path: ^/bookings/\d+/review, roles: ROLE_USER }
+        - { path: ^/bookings, roles: ROLE_PASSENGER }
         - { path: ^/profile, roles: ROLE_USER }
 
 when@test:

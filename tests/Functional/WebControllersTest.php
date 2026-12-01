@@ -10,7 +10,7 @@ final class WebControllersTest extends DatabaseTestCase
     {
         $admin = $this->createUser('admin@test.ma', 'Admin', 'User', ['ROLE_ADMIN']);
         $passenger = $this->createUser('user@test.ma', 'Normal', 'Passenger', ['ROLE_PASSENGER']);
-        $driver = $this->createUser('driver1@test.ma', 'Driver', 'One', ['ROLE_DRIVER', 'ROLE_PASSENGER']);
+        $driver = $this->createUser('driver1@test.ma', 'Driver', 'One', ['ROLE_DRIVER']);
         $agadir = $this->createCity('Agadir', 'agadir', 30.4278, -9.5981);
         $marrakech = $this->createCity('Marrakech', 'marrakech', 31.6295, -7.9811);
         $vehicle = $this->createVehicle($driver, 3);
@@ -52,6 +52,9 @@ final class WebControllersTest extends DatabaseTestCase
 
         // Passenger can access /bookings & /requests, but gets 403 on /driver/* & /admin
         $this->client->loginUser($passenger);
+        $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Publier un trajet', (string) $this->client->getResponse()->getContent());
         $this->client->request('GET', '/bookings');
         self::assertResponseIsSuccessful();
         $this->client->request('GET', '/requests');
@@ -60,22 +63,40 @@ final class WebControllersTest extends DatabaseTestCase
         self::assertResponseIsSuccessful();
         $this->client->request('GET', '/driver/trips');
         self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/driver/requests');
+        self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/admin');
         self::assertResponseStatusCodeSame(403);
 
-        // Driver can access /driver/trips & /driver/requests, but gets 403 on /admin
+        // Driver can access /driver/*, but gets 403 on passenger routes (/bookings, /requests) & /admin
         $this->client->loginUser($driver);
+        $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Espace Conducteur', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('Demander un trajet', (string) $this->client->getResponse()->getContent());
         $this->client->request('GET', '/driver/trips');
         self::assertResponseIsSuccessful();
         $this->client->request('GET', '/driver/requests');
         self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/bookings');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/requests');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/requests/new');
+        self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/admin');
         self::assertResponseStatusCodeSame(403);
 
-        // Admin can access /admin
+        // Admin can access /admin, but gets 403 on /bookings, /requests & /driver/trips
         $this->client->loginUser($admin);
         $this->client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/bookings');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/requests');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/driver/trips');
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testApiRoutingEstimateReturnsJson(): void

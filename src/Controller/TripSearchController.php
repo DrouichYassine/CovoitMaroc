@@ -151,7 +151,7 @@ final class TripSearchController extends AbstractController
     }
 
     #[Route('/trips/{id}/book', name: 'app_trip_book', requirements: ['id' => '\d+'], methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
+    #[IsGranted('ROLE_PASSENGER')]
     public function book(
         Trip $trip,
         Request $request,

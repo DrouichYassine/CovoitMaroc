@@ -24,6 +24,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class BookingController extends AbstractController
 {
     #[Route('/bookings', name: 'app_bookings', methods: ['GET'])]
+    #[IsGranted('ROLE_PASSENGER')]
     public function index(
         BookingRepository $bookingRepository,
         CancellationService $cancellationService,
@@ -52,6 +53,7 @@ final class BookingController extends AbstractController
     }
 
     #[Route('/bookings/{id}/cancel', name: 'app_booking_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_PASSENGER')]
     public function cancel(
         Booking $booking,
         Request $request,
