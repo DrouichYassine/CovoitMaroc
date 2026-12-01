@@ -1,0 +1,41 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Modération des avis — Admin{% endblock %}
+{% block admin_title %}Modération des avis{% endblock %}
+
+{% block admin_content %}
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Auteur</th>
+                    <th>Cible</th>
+                    <th>Type</th>
+                    <th>Note</th>
+                    <th>Commentaire</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reviews %}
+                    <tr>
+                        <td>{{ r.author.fullName }}</td>
+                        <td>{{ r.target.fullName }}</td>
+                        <td>{{ r.direction.label }}</td>
+                        <td class="text-warning fw-bold">{{ r.rating }}/5</td>
+                        <td>{{ r.comment }}</td>
+                        <td class="text-end">
+                            <form method="post" action="{{ path('app_admin_review_delete', {id: r.id}) }}"
+                                  onsubmit="return confirm('Supprimer cet avis ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('admin_review_' ~ r.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

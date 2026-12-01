@@ -1,0 +1,39 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Réservations — Admin{% endblock %}
+{% block admin_title %}Historique des réservations{% endblock %}
+
+{% block admin_content %}
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Référence</th>
+                    <th>Passager</th>
+                    <th>Segment</th>
+                    <th>Places</th>
+                    <th>Total</th>
+                    <th>Statut</th>
+                    <th>Paiement</th>
+                    <th>Remboursé</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                    <tr>
+                        <td><code>{{ b.reference }}</code></td>
+                        <td>{{ b.passenger.fullName }}</td>
+                        <td>{{ b.segmentLabel }}</td>
+                        <td>{{ b.seatsBooked }}</td>
+                        <td>{{ b.totalPriceMad }} MAD</td>
+                        <td><span class="badge {{ b.status.badgeClass }}">{{ b.status.label }}</span></td>
+                        <td><span class="badge {{ b.paymentStatus.badgeClass }}">{{ b.paymentStatus.label }}</span></td>
+                        <td>{{ b.refundAmountMad }} MAD</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

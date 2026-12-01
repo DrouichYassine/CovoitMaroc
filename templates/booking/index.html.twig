@@ -1,0 +1,68 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes réservations — CovoitMaroc{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold mb-0"><i class="bi bi-ticket-perforated text-success me-2"></i>Mes réservations</h1>
+    <a href="{{ path('app_search') }}" class="btn btn-success btn-sm">Rechercher un nouveau trajet</a>
+</div>
+
+<div class="d-flex flex-column gap-3">
+    {% for item in items %}
+        {% set booking = item.booking %}
+        {% set trip = booking.trip %}
+        {% set preview = item.refundPreview %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge bg-dark">{{ booking.reference }}</span>
+                            <span class="badge {{ booking.status.badgeClass }}">{{ booking.status.label }}</span>
+                            <span class="badge {{ booking.paymentStatus.badgeClass }}">{{ booking.paymentStatus.label }}</span>
+                        </div>
+                        <h2 class="h5 fw-bold mb-1">{{ booking.segmentLabel }}</h2>
+                        <div class="small text-muted">
+                            Départ : <strong>{{ booking.departureStop.departureAt|date('d/m/Y à H:i') }}</strong>
+                            ({{ booking.departureStop.meetingPoint }})<br>
+                            Conducteur : <a href="{{ path('app_user_profile', {id: trip.driver.id}) }}">{{ trip.driver.fullName }}</a>
+                            · {{ booking.seatsBooked }} place(s) · Total : <strong>{{ booking.totalPriceMad }} MAD</strong>
+                            {% if booking.refundAmountMad > 0 %}
+                                · Remboursé : <strong class="text-info">{{ booking.refundAmountMad }} MAD</strong>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <a href="{{ path('app_trip_show', {id: trip.id}) }}" class="btn btn-outline-secondary btn-sm">
+                            Détails du trajet
+                        </a>
+
+                        {% if preview.canCancel %}
+                            <form method="post" action="{{ path('app_booking_cancel', {id: booking.id}) }}"
+                                  onsubmit="return confirm('Confirmer l\'annulation ? Remboursement estimé : {{ preview.refundPercent }} % ({{ preview.refundAmountMad }} MAD).');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cancel_booking_' ~ booking.id) }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    Annuler ({{ preview.refundPercent }} % remboursé)
+                                </button>
+                            </form>
+                        {% endif %}
+
+                        {% if item.canReview %}
+                            <a href="{{ path('app_booking_review', {id: booking.id}) }}" class="btn btn-warning btn-sm">
+                                <i class="bi bi-star me-1"></i>Laisser un avis
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-light border text-center py-5">
+            <p class="mb-2">Vous n'avez aucune réservation pour le moment.</p>
+            <a href="{{ path('app_search') }}" class="btn btn-success btn-sm">Trouver un trajet</a>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

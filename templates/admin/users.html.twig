@@ -1,0 +1,44 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Utilisateurs — Admin{% endblock %}
+{% block admin_title %}Utilisateurs inscrits{% endblock %}
+
+{% block admin_content %}
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Note</th>
+                    <th>Annulations cond.</th>
+                    <th>Vérifié</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td class="fw-semibold"><a href="{{ path('app_user_profile', {id: u.id}) }}">{{ u.fullName }}</a></td>
+                        <td>{{ u.email }}</td>
+                        <td>{{ u.averageRating ? u.averageRating ~ ' (' ~ u.ratingsCount ~ ')' : '—' }}</td>
+                        <td>{{ u.driverCancellationsCount }}</td>
+                        <td>
+                            <span class="badge {{ u.isVerified ? 'bg-primary' : 'bg-secondary' }}">
+                                {{ u.isVerified ? 'Vérifié' : 'Standard' }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <form method="post" action="{{ path('app_admin_user_toggle_verified', {id: u.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('admin_user_' ~ u.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Basculer vérifié</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

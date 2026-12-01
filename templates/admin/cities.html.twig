@@ -1,0 +1,107 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Gestion des villes — Admin{% endblock %}
+{% block admin_title %}Villes desservies{% endblock %}
+
+{% block admin_content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ville</th>
+                            <th>Région</th>
+                            <th>Coordonnées</th>
+                            <th>Populaire</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for city in cities %}
+                            <tr>
+                                <td class="fw-bold">{{ city.name }}</td>
+                                <td>{{ city.region }}</td>
+                                <td><code>{{ city.latitude|number_format(4) }}, {{ city.longitude|number_format(4) }}</code></td>
+                                <td>
+                                    <span class="badge {{ city.isPopular ? 'bg-success' : 'bg-light text-dark border' }}">
+                                        {{ city.isPopular ? 'Oui' : 'Non' }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <form method="post" action="{{ path('app_admin_city_toggle_popular', {id: city.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('admin_city_' ~ city.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Basculer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-dark text-white fw-semibold">Ajouter une ville (avec Nominatim)</div>
+            <div class="card-body">
+                <div class="input-group input-group-sm mb-3">
+                    <input type="text" id="nominatimQuery" class="form-control" placeholder="Rechercher via Nominatim (ex: Chefchaouen)">
+                    <button type="button" id="nominatimBtn" class="btn btn-outline-primary">Géocoder</button>
+                </div>
+                <div id="nominatimStatus" class="small text-muted mb-2"></div>
+
+                <form method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin_add_city') }}">
+                    <div class="mb-2">
+                        <label class="form-label small">Nom</label>
+                        <input type="text" name="name" id="cityName" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Région</label>
+                        <input type="text" name="region" id="cityRegion" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small">Latitude</label>
+                            <input type="number" step="0.000001" name="latitude" id="cityLat" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Longitude</label>
+                            <input type="number" step="0.000001" name="longitude" id="cityLon" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="is_popular" value="1" id="cityPopular">
+                        <label class="form-check-label small" for="cityPopular">Afficher dans les villes populaires</label>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-sm w-100">Ajouter la ville</button>
+                </form>
+
+                <script>
+                    document.getElementById('nominatimBtn').addEventListener('click', async () => {
+                        const q = document.getElementById('nominatimQuery').value.trim();
+                        const status = document.getElementById('nominatimStatus');
+                        if (q.length < 2) return;
+                        status.textContent = 'Interrogation de Nominatim...';
+                        const res = await fetch(`{{ path('app_api_geocode') }}?q=${encodeURIComponent(q)}`);
+                        const data = await res.json();
+                        const match = (data.nominatim && data.nominatim[0]) || (data.local && data.local[0]);
+                        if (!match) {
+                            status.textContent = 'Aucun résultat trouvé.';
+                            return;
+                        }
+                        document.getElementById('cityName').value = match.name;
+                        document.getElementById('cityRegion').value = 'Maroc';
+                        document.getElementById('cityLat').value = match.latitude;
+                        document.getElementById('cityLon').value = match.longitude;
+                        status.textContent = `Trouvé : ${match.displayName}`;
+                    });
+                </script>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

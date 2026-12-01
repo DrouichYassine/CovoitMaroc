@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes véhicules — CovoitMaroc{% endblock %}
+
+{% block body %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h1 class="h3 fw-bold mb-3"><i class="bi bi-car-front text-success me-2"></i>Mes véhicules</h1>
+        <div class="d-flex flex-column gap-3">
+            {% for vehicle in vehicles %}
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="h5 fw-bold mb-1">{{ vehicle.brand }} {{ vehicle.model }}</h2>
+                            <div class="small text-muted mb-2">
+                                Couleur : {{ vehicle.color }} · Plaque : <code>{{ vehicle.plateNumber }}</code> ·
+                                <strong>{{ vehicle.totalSeats }} place(s) passagers</strong>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for opt in vehicle.comfortOptions %}
+                                    <span class="badge bg-light text-dark border">{{ opt }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <form method="post" action="{{ path('app_driver_vehicle_delete', {id: vehicle.id}) }}"
+                              onsubmit="return confirm('Supprimer ce véhicule ?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete_vehicle_' ~ vehicle.id) }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-info">Aucun véhicule enregistré. Ajoutez votre premier véhicule ci-contre pour publier un trajet.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-dark text-white fw-bold">Ajouter un véhicule</div>
+            <div class="card-body">
+                {{ form_start(vehicleForm) }}
+                {{ form_widget(vehicleForm) }}
+                <button type="submit" class="btn btn-success w-100 mt-2">Enregistrer le véhicule</button>
+                {{ form_end(vehicleForm) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

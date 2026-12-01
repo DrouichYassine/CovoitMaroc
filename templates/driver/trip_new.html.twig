@@ -1,0 +1,180 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Publier un trajet — CovoitMaroc{% endblock %}
+
+{% block body %}
+<div data-controller="trip-builder"
+     data-trip-builder-estimate-url-value="{{ path('app_api_route_estimate') }}">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 fw-bold mb-0"><i class="bi bi-plus-circle text-success me-2"></i>Publier un trajet multi-étapes</h1>
+        <a href="{{ path('app_driver_trips') }}" class="btn btn-outline-secondary btn-sm">Mes trajets</a>
+    </div>
+
+    <form method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('create_trip') }}">
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-dark text-white fw-semibold">1. Véhicule et capacité</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label fw-semibold" for="vehicle_id">Véhicule</label>
+                                <select name="vehicle_id" id="vehicle_id" class="form-select" required>
+                                    {% for v in vehicles %}
+                                        <option value="{{ v.id }}">{{ v.displayName }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold" for="total_seats">Places ouvertes</label>
+                                <input type="number" name="total_seats" id="total_seats" class="form-control" value="{{ vehicles[0].totalSeats }}" min="1" max="7" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="notes">Informations complémentaires</label>
+                                <textarea name="notes" id="notes" class="form-control" rows="2" placeholder="Bagages acceptés, pause prévue, tolérance horaire..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">2. Étapes du trajet (ordre chronologique)</span>
+                        <button type="button" class="btn btn-sm btn-warning" data-action="trip-builder#addStop">
+                            <i class="bi bi-plus-lg"></i> Ajouter une étape intermédiaire
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div data-trip-builder-target="stopsContainer" class="d-flex flex-column gap-3">
+                            {# Stop 0: Departure #}
+                            <div class="stop-row border rounded p-3 bg-light">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-success stop-role-badge">Départ</span>
+                                    <button type="button" class="btn btn-sm btn-outline-danger remove-stop-btn d-none" data-action="trip-builder#removeStop">Retirer</button>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Ville</label>
+                                        <select name="stops[0][city_id]" class="form-select form-select-sm stop-city-select" required>
+                                            <option value="">Choisir...</option>
+                                            {% for city in cities %}
+                                                <option value="{{ city.id }}">{{ city.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Lieu de rendez-vous</label>
+                                        <input type="text" name="stops[0][meeting_point]" class="form-control form-control-sm" placeholder="Ex: Gare / Place..." required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Date &amp; heure</label>
+                                        <input type="datetime-local" name="stops[0][departure_at]" value="{{ defaultDeparture }}" class="form-control form-control-sm stop-time-input" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Tarif cumulé (MAD)</label>
+                                        <input type="number" name="stops[0][cumulative_price_mad]" value="0" min="0" class="form-control form-control-sm stop-price-input" readonly>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {# Stop 1: Arrival #}
+                            <div class="stop-row border rounded p-3 bg-light">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-primary stop-role-badge">Arrivée</span>
+                                    <button type="button" class="btn btn-sm btn-outline-danger remove-stop-btn d-none" data-action="trip-builder#removeStop">Retirer</button>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Ville</label>
+                                        <select name="stops[1][city_id]" class="form-select form-select-sm stop-city-select" required>
+                                            <option value="">Choisir...</option>
+                                            {% for city in cities %}
+                                                <option value="{{ city.id }}">{{ city.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Lieu d'arrivée</label>
+                                        <input type="text" name="stops[1][meeting_point]" class="form-control form-control-sm" placeholder="Ex: Gare ONCF..." required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Arrivée estimée</label>
+                                        <input type="datetime-local" name="stops[1][departure_at]" class="form-control form-control-sm stop-time-input" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Tarif cumulé (MAD)</label>
+                                        <input type="number" name="stops[1][cumulative_price_mad]" value="100" min="0" class="form-control form-control-sm stop-price-input" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <template data-trip-builder-target="stopTemplate">
+                            <div class="stop-row border rounded p-3 bg-light">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-warning text-dark stop-role-badge">Étape</span>
+                                    <button type="button" class="btn btn-sm btn-outline-danger remove-stop-btn" data-action="trip-builder#removeStop">Retirer</button>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Ville</label>
+                                        <select name="stops[__INDEX__][city_id]" class="form-select form-select-sm stop-city-select" required>
+                                            <option value="">Choisir...</option>
+                                            {% for city in cities %}
+                                                <option value="{{ city.id }}">{{ city.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Point de rendez-vous</label>
+                                        <input type="text" name="stops[__INDEX__][meeting_point]" class="form-control form-control-sm" placeholder="Point de rencontre..." required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Heure de passage</label>
+                                        <input type="datetime-local" name="stops[__INDEX__][departure_at]" class="form-control form-control-sm stop-time-input" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small">Tarif cumulé (MAD)</label>
+                                        <input type="number" name="stops[__INDEX__][cumulative_price_mad]" value="50" min="0" class="form-control form-control-sm stop-price-input" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <div class="mt-3 d-grid">
+                            <button type="button"
+                                    class="btn btn-outline-primary"
+                                    data-trip-builder-target="estimateBtn"
+                                    data-action="trip-builder#estimateRoute">
+                                <i class="bi bi-signpost-split me-1"></i>Calculer l'itinéraire &amp; prix suggéré (OSRM)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm sticky-top" style="top: 5rem;">
+                    <div class="card-header bg-success text-white fw-semibold">
+                        <i class="bi bi-map me-1"></i>Aperçu cartographique &amp; estimation
+                    </div>
+                    <div class="card-body">
+                        <div class="trip-map-container mb-3" data-trip-builder-target="mapContainer"></div>
+                        <div data-trip-builder-target="summaryBox" class="mb-3">
+                            <div class="alert alert-light border small mb-0">
+                                Sélectionnez vos villes puis cliquez sur <strong>Calculer l'itinéraire (OSRM)</strong> pour pré-remplir les horaires et tarifs suggérés (0,45 MAD/km).
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 py-2 fw-bold">
+                            <i class="bi bi-check2-circle me-1"></i>Publier le trajet
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

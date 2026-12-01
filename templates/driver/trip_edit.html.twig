@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier le trajet — CovoitMaroc{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold mb-0">Modifier : {{ trip.routeSummary }}</h1>
+    <a href="{{ path('app_driver_trips') }}" class="btn btn-outline-secondary btn-sm">Retour</a>
+</div>
+
+{% if hasActiveBookings %}
+    <div class="alert alert-warning">
+        <i class="bi bi-lock-fill me-1"></i>
+        <strong>Trajet avec réservations actives :</strong> vous ne pouvez plus modifier l'ordre ni les villes des étapes, et tout décalage horaire est limité à ±{{ maxShiftMinutes }} minutes.
+    </div>
+{% endif %}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('edit_trip_' ~ trip.id) }}">
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="notes">Informations complémentaires</label>
+                <textarea name="notes" id="notes" class="form-control" rows="2">{{ trip.notes }}</textarea>
+            </div>
+
+            <div class="d-flex flex-column gap-3 mb-4">
+                {% for stop in trip.stops %}
+                    <div class="border rounded p-3 bg-light">
+                        <div class="fw-bold mb-2">{{ loop.index }}. {{ stop.city.name }}</div>
+                        <input type="hidden" name="stops[{{ loop.index0 }}][city_id]" value="{{ stop.city.id }}">
+                        <div class="row g-2">
+                            <div class="col-md-5">
+                                <label class="form-label small">Point de rendez-vous</label>
+                                <input type="text" name="stops[{{ loop.index0 }}][meeting_point]" value="{{ stop.meetingPoint }}" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Horaire</label>
+                                <input type="datetime-local" name="stops[{{ loop.index0 }}][departure_at]" value="{{ stop.departureAt|date('Y-m-d\\TH:i') }}" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small">Tarif cumulé (MAD)</label>
+                                <input type="number" name="stops[{{ loop.index0 }}][cumulative_price_mad]" value="{{ stop.cumulativePriceMad }}" min="0" class="form-control form-control-sm" {{ loop.first ? 'readonly' : '' }} required>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

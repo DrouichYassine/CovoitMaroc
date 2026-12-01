@@ -1,0 +1,48 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Gestion des trajets — Admin{% endblock %}
+{% block admin_title %}Tous les trajets{% endblock %}
+
+{% block admin_content %}
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Itinéraire</th>
+                    <th>Conducteur</th>
+                    <th>Véhicule</th>
+                    <th>Distance</th>
+                    <th>Places</th>
+                    <th>Statut</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trip in trips %}
+                    <tr>
+                        <td>#{{ trip.id }}</td>
+                        <td class="fw-semibold">{{ trip.routeSummary }}</td>
+                        <td>{{ trip.driver.fullName }}</td>
+                        <td>{{ trip.vehicle.brand }} {{ trip.vehicle.model }}</td>
+                        <td>{{ trip.totalDistanceKm|number_format(0) }} km</td>
+                        <td>{{ trip.totalSeats }}</td>
+                        <td><span class="badge {{ trip.status.badgeClass }}">{{ trip.status.label }}</span></td>
+                        <td class="text-end d-flex gap-1 justify-content-end">
+                            <a href="{{ path('app_trip_show', {id: trip.id}) }}" class="btn btn-sm btn-outline-secondary">Voir</a>
+                            {% if trip.status.value == 'published' %}
+                                <form method="post" action="{{ path('app_admin_trip_cancel', {id: trip.id}) }}"
+                                      onsubmit="return confirm('Annuler ce trajet et rembourser tous les passagers ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('admin_cancel_trip_' ~ trip.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

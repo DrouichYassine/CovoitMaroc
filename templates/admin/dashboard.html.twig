@@ -1,0 +1,67 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Back-office — CovoitMaroc{% endblock %}
+{% block admin_title %}Tableau de bord administrateur{% endblock %}
+
+{% block admin_content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="small text-muted">Utilisateurs</div>
+            <div class="fs-3 fw-bold">{{ usersCount }}</div>
+            <div class="small text-muted">{{ vehiclesCount }} véhicules enregistrés</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="small text-muted">Trajets</div>
+            <div class="fs-3 fw-bold">{{ tripsCount }}</div>
+            <div class="small text-success">{{ publishedTripsCount }} actifs · {{ completedTripsCount }} terminés · {{ cancelledTripsCount }} annulés</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="small text-muted">Réservations actives / effectuées</div>
+            <div class="fs-3 fw-bold">{{ activeBookingsCount }}</div>
+            <div class="small text-muted">Volume simulé : <strong>{{ confirmedRevenueMad }} MAD</strong></div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="small text-muted">Villes &amp; Avis</div>
+            <div class="fs-3 fw-bold">{{ citiesCount }} villes</div>
+            <div class="small text-muted">{{ reviewsCount }} avis publiés</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-bold">Derniers trajets créés</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Itinéraire</th>
+                    <th>Conducteur</th>
+                    <th>Places</th>
+                    <th>Statut</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trip in recentTrips %}
+                    <tr>
+                        <td>#{{ trip.id }}</td>
+                        <td class="fw-semibold">{{ trip.routeSummary }}</td>
+                        <td>{{ trip.driver.fullName }}</td>
+                        <td>{{ trip.totalSeats }}</td>
+                        <td><span class="badge {{ trip.status.badgeClass }}">{{ trip.status.label }}</span></td>
+                        <td class="text-end"><a href="{{ path('app_trip_show', {id: trip.id}) }}" class="btn btn-sm btn-outline-secondary">Voir</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

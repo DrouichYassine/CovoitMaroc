@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion — CovoitMaroc{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-3">Connexion</h1>
+
+                {% if error %}
+                    <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+                {% endif %}
+
+                <form method="post" action="{{ path('app_login') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="username">Email</label>
+                        <input type="email" id="username" name="_username" value="{{ last_username }}" class="form-control" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="password">Mot de passe</label>
+                        <input type="password" id="password" name="_password" class="form-control" required>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="_remember_me" id="remember_me">
+                        <label class="form-check-label" for="remember_me">Se souvenir de moi</label>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Se connecter</button>
+                </form>
+
+                <hr>
+                <div class="small text-muted">
+                    <div class="fw-semibold mb-1">Comptes de démonstration (mot de passe : <code>Demo2026!</code>) :</div>
+                    <ul class="mb-2 ps-3">
+                        <li>Conductrice : <code>salma@covoit-maroc.ma</code></li>
+                        <li>Passagère : <code>nadia@covoit-maroc.ma</code></li>
+                        <li>Admin : <code>admin@covoit-maroc.ma</code></li>
+                    </ul>
+                    Pas encore de compte ? <a href="{{ path('app_register') }}">Créer un compte</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

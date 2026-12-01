@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Laisser un avis — CovoitMaroc{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-2">
+                    {% if isDriverReviewing %}
+                        Évaluer le passager {{ targetUser.fullName }}
+                    {% else %}
+                        Évaluer le conducteur {{ targetUser.fullName }}
+                    {% endif %}
+                </h1>
+                <p class="text-muted small mb-4">
+                    Trajet : <strong>{{ booking.segmentLabel }}</strong> ({{ booking.departureStop.departureAt|date('d/m/Y') }})
+                </p>
+
+                {{ form_start(form) }}
+                {{ form_row(form.rating) }}
+                {{ form_row(form.comment) }}
+                <div class="d-flex justify-content-between mt-3">
+                    <a href="{{ path(isDriverReviewing ? 'app_driver_trips' : 'app_bookings') }}" class="btn btn-outline-secondary">Retour</a>
+                    <button type="submit" class="btn btn-success">Publier l'avis</button>
+                </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
