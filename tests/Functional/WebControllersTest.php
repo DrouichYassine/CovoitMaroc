@@ -107,6 +107,37 @@ final class WebControllersTest extends DatabaseTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testUserCanRegisterAndLogInEndToEnd(): void
+    {
+        $crawler = $this->client->request('GET', '/register');
+        self::assertResponseIsSuccessful();
+
+        $form = $crawler->selectButton('Créer mon compte')->form([
+            'registration_form[accountType]' => 'passenger',
+            'registration_form[firstName]' => 'Yassine',
+            'registration_form[lastName]' => 'Test',
+            'registration_form[email]' => 'yassine.e2e@test.ma',
+            'registration_form[plainPassword][first]' => 'Secret123!',
+            'registration_form[plainPassword][second]' => 'Secret123!',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/login');
+
+        $loginCrawler = $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+
+        $loginForm = $loginCrawler->selectButton('Se connecter')->form([
+            '_username' => 'yassine.e2e@test.ma',
+            '_password' => 'Secret123!',
+        ]);
+        $this->client->submit($loginForm);
+        self::assertResponseRedirects('/');
+
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Yassine', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testApiRoutingEstimateReturnsJson(): void
     {
         $c1 = $this->createCity('Agadir', 'agadir', 30.4278, -9.5981);
