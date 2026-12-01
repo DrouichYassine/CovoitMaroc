@@ -19,12 +19,12 @@
                             <th>Note</th>
                             <th>Annul.</th>
                             <th>Statut</th>
-                            <th></th>
+                            <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for u in drivers %}
-                            <tr>
+                            <tr class="{{ u.isSuspended ? 'table-danger' : '' }}">
                                 <td>
                                     <a href="{{ path('app_user_profile', {id: u.id}) }}" class="fw-semibold text-decoration-none">{{ u.fullName }}</a>
                                     <div class="text-muted">{{ u.email }}</div>
@@ -35,12 +35,34 @@
                                     <span class="badge {{ u.isVerified ? 'bg-primary' : 'bg-secondary' }}">
                                         {{ u.isVerified ? 'Vérifié' : 'Standard' }}
                                     </span>
+                                    {% if u.isSuspended %}
+                                        <span class="badge bg-danger mt-1">Suspendu</span>
+                                    {% endif %}
                                 </td>
                                 <td class="text-end">
-                                    <form method="post" action="{{ path('app_admin_user_toggle_verified', {id: u.id}) }}">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('admin_user_' ~ u.id) }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Basculer</button>
-                                    </form>
+                                    <div class="d-flex flex-wrap justify-content-end gap-1">
+                                        <form method="post" action="{{ path('app_admin_user_toggle_verified', {id: u.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('admin_user_' ~ u.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary" title="Basculer statut vérifié">
+                                                <i class="bi bi-patch-check"></i>
+                                            </button>
+                                        </form>
+                                        <form method="post" action="{{ path('app_admin_user_toggle_suspended', {id: u.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('admin_suspend_user_' ~ u.id) }}">
+                                            <button type="submit" class="btn btn-sm {{ u.isSuspended ? 'btn-outline-success' : 'btn-outline-warning' }}"
+                                                    title="{{ u.isSuspended ? 'Réactiver le compte' : 'Suspendre le compte' }}">
+                                                <i class="bi {{ u.isSuspended ? 'bi-play-circle' : 'bi-pause-circle' }}"></i>
+                                                {{ u.isSuspended ? 'Réactiver' : 'Suspendre' }}
+                                            </button>
+                                        </form>
+                                        <form method="post" action="{{ path('app_admin_user_delete', {id: u.id}) }}"
+                                              onsubmit="return confirm('Supprimer définitivement {{ u.fullName|e('js') }} et tous ses trajets/réservations ?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('admin_delete_user_' ~ u.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer le compte">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         {% else %}
@@ -65,12 +87,12 @@
                             <th>Passager</th>
                             <th>Note</th>
                             <th>Statut</th>
-                            <th></th>
+                            <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for u in passengers %}
-                            <tr>
+                            <tr class="{{ u.isSuspended ? 'table-danger' : '' }}">
                                 <td>
                                     <a href="{{ path('app_user_profile', {id: u.id}) }}" class="fw-semibold text-decoration-none">{{ u.fullName }}</a>
                                     <div class="text-muted">{{ u.email }}</div>
@@ -80,12 +102,34 @@
                                     <span class="badge {{ u.isVerified ? 'bg-primary' : 'bg-secondary' }}">
                                         {{ u.isVerified ? 'Vérifié' : 'Standard' }}
                                     </span>
+                                    {% if u.isSuspended %}
+                                        <span class="badge bg-danger mt-1">Suspendu</span>
+                                    {% endif %}
                                 </td>
                                 <td class="text-end">
-                                    <form method="post" action="{{ path('app_admin_user_toggle_verified', {id: u.id}) }}">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('admin_user_' ~ u.id) }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Basculer</button>
-                                    </form>
+                                    <div class="d-flex flex-wrap justify-content-end gap-1">
+                                        <form method="post" action="{{ path('app_admin_user_toggle_verified', {id: u.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('admin_user_' ~ u.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary" title="Basculer statut vérifié">
+                                                <i class="bi bi-patch-check"></i>
+                                            </button>
+                                        </form>
+                                        <form method="post" action="{{ path('app_admin_user_toggle_suspended', {id: u.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('admin_suspend_user_' ~ u.id) }}">
+                                            <button type="submit" class="btn btn-sm {{ u.isSuspended ? 'btn-outline-success' : 'btn-outline-warning' }}"
+                                                    title="{{ u.isSuspended ? 'Réactiver le compte' : 'Suspendre le compte' }}">
+                                                <i class="bi {{ u.isSuspended ? 'bi-play-circle' : 'bi-pause-circle' }}"></i>
+                                                {{ u.isSuspended ? 'Réactiver' : 'Suspendre' }}
+                                            </button>
+                                        </form>
+                                        <form method="post" action="{{ path('app_admin_user_delete', {id: u.id}) }}"
+                                              onsubmit="return confirm('Supprimer définitivement {{ u.fullName|e('js') }} et ses réservations/demandes ?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('admin_delete_user_' ~ u.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer le compte">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         {% else %}

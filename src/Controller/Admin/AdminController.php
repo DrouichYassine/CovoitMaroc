@@ -10,12 +10,14 @@ use App\Entity\Trip;
 use App\Entity\User;
 use App\Enum\BookingStatus;
 use App\Enum\TripStatus;
+use App\Exception\CovoiturageDomainException;
 use App\Repository\BookingRepository;
 use App\Repository\CityRepository;
 use App\Repository\ReviewRepository;
 use App\Repository\TripRepository;
 use App\Repository\UserRepository;
 use App\Repository\VehicleRepository;
+use App\Service\AdminUserManagementService;
 use App\Service\CancellationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -217,6 +219,64 @@ final class AdminController extends AbstractController
             $user->setIsVerified(!$user->isVerified());
             $entityManager->flush();
             $this->addFlash('info', sprintf('Statut vérifié mis à jour pour %s.', $user->getFullName()));
+        }
+
+        return $this->redirectToRoute('app_admin_users');
+    }
+
+    #[Route('/users/{id}/toggle-suspended', name: 'app_admin_user_toggle_suspended', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function toggleSuspended(
+        User $user,
+        Request $request,
+        AdminUserManagementService $userManagementService,
+    ): Response {
+        if (!$this->isCsrfTokenValid('admin_suspend_user_' . $user->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide.');
+
+            return $this->redirectToRoute('app_admin_users');
+        }
+
+        /** @var User $admin */
+        $admin = $this->getUser();
+
+        try {
+            $updated = $userManagementService->toggleSuspended($user, $admin);
+            $this->addFlash(
+                $updated->isSuspended() ? 'warning' : 'success',
+                sprintf(
+                    'Compte de %s %s.',
+                    $updated->getFullName(),
+                    $updated->isSuspended() ? 'suspendu' : 'réactivé'
+                )
+            );
+        } catch (CovoiturageDomainException $e) {
+            $this->addFlash('danger', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('app_admin_users');
+    }
+
+    #[Route('/users/{id}/delete', name: 'app_admin_user_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function deleteUser(
+        User $user,
+        Request $request,
+        AdminUserManagementService $userManagementService,
+    ): Response {
+        if (!$this->isCsrfTokenValid('admin_delete_user_' . $user->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide.');
+
+            return $this->redirectToRoute('app_admin_users');
+        }
+
+        /** @var User $admin */
+        $admin = $this->getUser();
+        $fullName = $user->getFullName();
+
+        try {
+            $userManagementService->deleteUser($user, $admin);
+            $this->addFlash('info', sprintf('Le compte de %s et ses données associées ont été supprimés.', $fullName));
+        } catch (CovoiturageDomainException $e) {
+            $this->addFlash('danger', $e->getMessage());
         }
 
         return $this->redirectToRoute('app_admin_users');

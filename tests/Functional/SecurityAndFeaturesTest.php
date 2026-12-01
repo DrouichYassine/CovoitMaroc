@@ -381,4 +381,112 @@ final class SecurityAndFeaturesTest extends DatabaseTestCase
         self::assertResponseRedirects('/admin/cities');
         self::assertNotNull($this->em->getRepository(City::class)->findOneBySlug('chefchaouen'));
     }
+
+    public function testAdminCanSuspendReactivateAndDeleteAccountsSafely(): void
+    {
+        $admin = $this->createUser('adm.mgr@test.ma', 'Admin', 'Mgr', ['ROLE_ADMIN']);
+        $otherAdmin = $this->createUser('adm.other@test.ma', 'Other', 'Admin', ['ROLE_ADMIN']);
+        $driver = $this->createUser('drv.mgr@test.ma', 'Salma', 'Mgr', ['ROLE_DRIVER']);
+        $passenger = $this->createUser('pax.mgr@test.ma', 'Nadia', 'Mgr', ['ROLE_PASSENGER']);
+
+        $c1 = $this->createCity('Agadir', 'agadir', 30.4278, -9.5981);
+        $c2 = $this->createCity('Marrakech', 'marrakech', 31.6295, -7.9811);
+        $vehicle = $this->createVehicle($driver, 3);
+        $trip = $this->createMultiStopTrip($driver, $vehicle, [
+            [$c1, new \DateTimeImmutable('+2 days 08:00'), 0],
+            [$c2, new \DateTimeImmutable('+2 days 11:00'), 115],
+        ]);
+        $stops = $trip->getStops()->getValues();
+
+        /** @var BookingService $bookingService */
+        $bookingService = static::getContainer()->get(BookingService::class);
+        $bookingService->book($passenger, (int) $trip->getId(), (int) $stops[0]->getId(), (int) $stops[1]->getId(), 1);
+
+        $req = (new TripRequest())
+            ->setPassenger($passenger)
+            ->setDepartureCity($c1)
+            ->setArrivalCity($c2)
+            ->setDepartureMeetingPoint('Centre')
+            ->setArrivalMeetingPoint('Gare')
+            ->setDesiredDepartureAt(new \DateTimeImmutable('+3 days 09:00'))
+            ->setSeatsRequested(1);
+        $this->em->persist($req);
+        $this->em->flush();
+
+        $driverId = (int) $driver->getId();
+        $passengerId = (int) $passenger->getId();
+        $adminId = (int) $admin->getId();
+        $otherAdminId = (int) $otherAdmin->getId();
+
+        // 1. Admin suspends passenger -> passenger cannot log in
+        $this->client->loginUser($admin);
+        $usersCrawler = $this->client->request('GET', '/admin/users');
+        self::assertResponseIsSuccessful();
+
+        $suspendToken = (string) $usersCrawler->filter(sprintf('form[action="/admin/users/%d/toggle-suspended"] input[name="_token"]', $passengerId))->attr('value');
+        $this->client->request('POST', '/admin/users/' . $passengerId . '/toggle-suspended', ['_token' => $suspendToken]);
+        self::assertResponseRedirects('/admin/users');
+
+        $this->em->clear();
+        self::assertTrue((bool) $this->em->find(User::class, $passengerId)?->isSuspended());
+
+        // Attempt login as suspended passenger -> blocked by UserChecker
+        $this->client->request('GET', '/logout');
+        $loginCrawler = $this->client->request('GET', '/login');
+        $loginForm = $loginCrawler->selectButton('Se connecter')->form([
+            '_username' => 'pax.mgr@test.ma',
+            '_password' => 'Test1234!',
+        ]);
+        $this->client->submit($loginForm);
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        self::assertStringContainsString('suspendu', (string) $this->client->getResponse()->getContent());
+
+        // 2. Admin reactivates passenger -> passenger can log in again
+        $this->client->loginUser($admin);
+        $usersCrawler2 = $this->client->request('GET', '/admin/users');
+        $reactivateToken = (string) $usersCrawler2->filter(sprintf('form[action="/admin/users/%d/toggle-suspended"] input[name="_token"]', $passengerId))->attr('value');
+        $this->client->request('POST', '/admin/users/' . $passengerId . '/toggle-suspended', ['_token' => $reactivateToken]);
+        self::assertResponseRedirects('/admin/users');
+
+        $this->em->clear();
+        self::assertFalse((bool) $this->em->find(User::class, $passengerId)?->isSuspended());
+
+        // 3. Admin cannot suspend/delete self or another admin
+        /** @var \App\Service\AdminUserManagementService $adminUserService */
+        $adminUserService = static::getContainer()->get(\App\Service\AdminUserManagementService::class);
+        $adminEntity = $this->em->find(User::class, $adminId);
+        $otherAdminEntity = $this->em->find(User::class, $otherAdminId);
+        self::assertNotNull($adminEntity);
+        self::assertNotNull($otherAdminEntity);
+
+        foreach ([
+            static fn () => $adminUserService->toggleSuspended($adminEntity, $adminEntity),
+            static fn () => $adminUserService->deleteUser($otherAdminEntity, $adminEntity),
+        ] as $forbidden) {
+            $threw = false;
+            try {
+                $forbidden();
+            } catch (CovoiturageDomainException) {
+                $threw = true;
+            }
+            self::assertTrue($threw);
+        }
+
+        // 4. Admin deletes passenger with booking & request, then deletes driver with vehicle & trip (zero FK errors!)
+        $this->client->loginUser($admin);
+        $usersCrawler3 = $this->client->request('GET', '/admin/users');
+        $delPaxToken = (string) $usersCrawler3->filter(sprintf('form[action="/admin/users/%d/delete"] input[name="_token"]', $passengerId))->attr('value');
+        $this->client->request('POST', '/admin/users/' . $passengerId . '/delete', ['_token' => $delPaxToken]);
+        self::assertResponseRedirects('/admin/users');
+
+        $usersCrawler4 = $this->client->request('GET', '/admin/users');
+        $delDrvToken = (string) $usersCrawler4->filter(sprintf('form[action="/admin/users/%d/delete"] input[name="_token"]', $driverId))->attr('value');
+        $this->client->request('POST', '/admin/users/' . $driverId . '/delete', ['_token' => $delDrvToken]);
+        self::assertResponseRedirects('/admin/users');
+
+        $this->em->clear();
+        self::assertNull($this->em->find(User::class, $passengerId));
+        self::assertNull($this->em->find(User::class, $driverId));
+    }
 }
