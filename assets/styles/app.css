@@ -1,3 +1,7 @@
+body {
+    overflow-x: hidden;
+}
+
 .hero-banner {
     background: linear-gradient(135deg, #0f5132 0%, #198754 55%, #0d6efd 100%);
     border-radius: 1rem;
@@ -36,10 +40,30 @@
     z-index: 1;
 }
 
-.sticky-sidebar {
-    position: sticky;
-    top: 1.5rem;
-    z-index: 900;
+@media (min-width: 992px) {
+    .sticky-sidebar {
+        position: sticky;
+        top: 1.5rem;
+        z-index: 900;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .trip-map-container {
+        height: 240px;
+    }
+
+    .hero-banner {
+        border-radius: 0.75rem;
+    }
+
+    .hero-banner h1 {
+        font-size: 1.65rem;
+    }
+}
+
+.table-responsive {
+    -webkit-overflow-scrolling: touch;
 }
 
 .stop-timeline {

@@ -8,19 +8,19 @@
         <h1 class="h4 fw-bold mb-3"><i class="bi bi-search text-success me-2"></i>Rechercher un trajet</h1>
         {{ form_start(searchForm) }}
         <div class="row g-3 align-items-end">
-            <div class="col-md-3">{{ form_row(searchForm.from) }}</div>
-            <div class="col-md-3">{{ form_row(searchForm.to) }}</div>
-            <div class="col-md-3">{{ form_row(searchForm.date) }}</div>
-            <div class="col-md-1">{{ form_row(searchForm.seats) }}</div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-success w-100 mb-3">Filtrer</button>
+            <div class="col-12 col-sm-6 col-md-3">{{ form_row(searchForm.from) }}</div>
+            <div class="col-12 col-sm-6 col-md-3">{{ form_row(searchForm.to) }}</div>
+            <div class="col-8 col-md-3">{{ form_row(searchForm.date) }}</div>
+            <div class="col-4 col-md-1">{{ form_row(searchForm.seats) }}</div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn btn-success w-100 mb-md-3">Filtrer</button>
             </div>
         </div>
         {{ form_end(searchForm) }}
     </div>
 </div>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h2 class="h5 fw-bold mb-0">
         {{ results|length }} trajet(s) disponible(s)
         {% if fromCity and toCity %}
@@ -37,15 +37,16 @@
             <div class="card-body">
                 <div class="row align-items-center g-3">
                     <div class="col-md-5">
-                        <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 gap-sm-3">
                             <div>
                                 <div class="fw-bold fs-5">{{ item.fromStop.departureAt|date('H:i') }}</div>
                                 <div class="small text-muted">{{ item.fromStop.departureAt|date('d/m/Y') }}</div>
                                 <div class="fw-semibold">{{ item.fromStop.city.name }}</div>
                                 <div class="small text-muted">{{ item.fromStop.meetingPoint }}</div>
                             </div>
-                            <div class="text-center px-2 text-muted small">
-                                <i class="bi bi-arrow-right fs-4 text-success"></i>
+                            <div class="text-sm-center px-sm-2 text-muted small d-flex d-sm-block align-items-center gap-2">
+                                <i class="bi bi-arrow-down d-sm-none text-success"></i>
+                                <i class="bi bi-arrow-right d-none d-sm-inline fs-4 text-success"></i>
                                 <div>{{ (item.segmentDurationMinutes // 60) }}h{{ '%02d'|format(item.segmentDurationMinutes % 60) }}</div>
                                 <div>{{ item.segmentDistanceKm }} km</div>
                             </div>
@@ -87,7 +88,7 @@
                         <div class="fs-4 fw-bold text-success">{{ item.segmentPriceMad }} MAD <small class="fs-6 fw-normal text-muted">/ place</small></div>
                         <div class="small text-muted mb-2">{{ item.availableSeats }} place(s) disponible(s) sur ce tronçon</div>
                         <a href="{{ path('app_trip_show', {id: trip.id, fromStop: item.fromStop.id, toStop: item.toStop.id}) }}"
-                           class="btn btn-success btn-sm px-3">
+                           class="btn btn-success btn-sm px-3 w-100 w-md-auto">
                             Choisir ce trajet
                         </a>
                     </div>

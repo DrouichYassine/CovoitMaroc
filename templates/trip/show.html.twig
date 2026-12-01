@@ -7,7 +7,7 @@
     <div class="col-lg-7">
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                     <div>
                         <span class="badge {{ trip.status.badgeClass }} mb-2">{{ trip.status.label }}</span>
                         <h1 class="h4 fw-bold mb-1">{{ trip.routeSummary }}</h1>
@@ -30,7 +30,7 @@
                 <div class="stop-timeline mb-4">
                     {% for stop in stops %}
                         <div class="stop-timeline-item">
-                            <div class="d-flex justify-content-between align-items-start">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-1">
                                 <div>
                                     <span class="fw-bold">{{ stop.city.name }}</span>
                                     <span class="text-muted small ms-2">{{ stop.departureAt|date('d/m/Y à H:i') }}</span>

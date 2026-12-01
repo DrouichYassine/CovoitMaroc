@@ -6,7 +6,7 @@
         <span class="badge bg-warning text-dark mb-1">Administration</span>
         <h1 class="h3 fw-bold mb-0">{% block admin_title %}Back-office CovoitMaroc{% endblock %}</h1>
     </div>
-    <ul class="nav nav-pills">
+    <ul class="nav nav-pills flex-wrap gap-1">
         <li class="nav-item"><a class="nav-link {{ app.request.attributes.get('_route') == 'app_admin_dashboard' ? 'active' : '' }}" href="{{ path('app_admin_dashboard') }}">Vue d'ensemble</a></li>
         <li class="nav-item"><a class="nav-link {{ app.request.attributes.get('_route') == 'app_admin_cities' ? 'active' : '' }}" href="{{ path('app_admin_cities') }}">Villes</a></li>
         <li class="nav-item"><a class="nav-link {{ app.request.attributes.get('_route') == 'app_admin_trips' ? 'active' : '' }}" href="{{ path('app_admin_trips') }}">Trajets</a></li>
