@@ -60,8 +60,25 @@ final class AdminController extends AbstractController
             }
         }
 
+        $allUsers = $userRepository->findAll();
+        $driversCount = 0;
+        $passengersCount = 0;
+        foreach ($allUsers as $u) {
+            $roles = $u->getRoles();
+            if (in_array('ROLE_ADMIN', $roles, true)) {
+                continue;
+            }
+            if (in_array('ROLE_DRIVER', $roles, true)) {
+                ++$driversCount;
+            } else {
+                ++$passengersCount;
+            }
+        }
+
         return $this->render('admin/dashboard.html.twig', [
-            'usersCount' => $userRepository->count([]),
+            'usersCount' => $driversCount + $passengersCount,
+            'driversCount' => $driversCount,
+            'passengersCount' => $passengersCount,
             'vehiclesCount' => $vehicleRepository->count([]),
             'citiesCount' => $cityRepository->count([]),
             'tripsCount' => count($allTrips),

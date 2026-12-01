@@ -9,7 +9,11 @@
         <div class="card border-0 shadow-sm"><div class="card-body">
             <div class="small text-muted">Utilisateurs</div>
             <div class="fs-3 fw-bold">{{ usersCount }}</div>
-            <div class="small text-muted">{{ vehiclesCount }} véhicules enregistrés</div>
+            <div class="small">
+                <span class="text-success fw-semibold">{{ driversCount }} conducteurs</span> ·
+                <span class="text-primary fw-semibold">{{ passengersCount }} passagers</span> ·
+                <span class="text-muted">{{ vehiclesCount }} véhicules</span>
+            </div>
         </div></div>
     </div>
     <div class="col-md-3">

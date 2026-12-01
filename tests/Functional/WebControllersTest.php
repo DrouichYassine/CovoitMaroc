@@ -91,6 +91,9 @@ final class WebControllersTest extends DatabaseTestCase
         $this->client->loginUser($admin);
         $this->client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
+        $dashboardHtml = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('conducteurs', $dashboardHtml);
+        self::assertStringContainsString('passagers', $dashboardHtml);
         $this->client->request('GET', '/admin/users');
         self::assertResponseIsSuccessful();
         $usersHtml = (string) $this->client->getResponse()->getContent();
