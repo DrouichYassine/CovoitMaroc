@@ -37,6 +37,20 @@ Mot de passe commun : `Demo2026!`
 | Conducteur | `karim@covoit-maroc.ma` | Véhicule Peugeot 2008, trajets Marrakech ↔ Fès |
 | Passagère | `nadia@covoit-maroc.ma` | Réservations en cours et trajet terminé prêt pour dépôt d'avis |
 
+## Aperçus de l'application
+
+### Page d'accueil publique
+![Accueil public CovoitMaroc](docs/screenshots/01-accueil-public.jpg)
+
+### Espace Passager (Client)
+![Espace Passager CovoitMaroc](docs/screenshots/02-espace-passager.jpg)
+
+### Espace Conducteur
+![Espace Conducteur CovoitMaroc](docs/screenshots/03-espace-conducteur.jpg)
+
+### Back-office Administrateur
+![Back-office Administrateur CovoitMaroc](docs/screenshots/04-backoffice-admin.png)
+
 ## Tests automatisés
 
 ```bash
